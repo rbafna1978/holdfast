@@ -80,3 +80,13 @@ async function settle(plan) {
   await kit(plan).save(plan); kit(plan).onChange(plan);
   return plan;
 }
+
+// Picks up a saved plan after a reload. If no confirm was sent it is undone; if one may have been, the
+// sites are read first. Nothing is ever confirmed here: that needs the visitor.
+export async function resumePlan(saved, settings = {}) {
+  const plan = saved; tools.set(plan, { ...DEFAULTS, ...settings });
+  if (plan.outcome !== "unknown") return plan;
+  if (!plan.confirmSent) plan.undo = true;
+  for (const l of plan.legs) if (["waiting", "held"].includes(l.state)) l.state = "unknown"; // the last save may be behind
+  return recheck(plan);
+}
