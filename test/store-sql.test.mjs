@@ -1,4 +1,4 @@
-import test, { after } from "node:test";
+import test, { after, describe } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
@@ -11,7 +11,7 @@ import { pglite } from "./helpers/pglite.mjs";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const url = process.env.DATABASE_URL, uuid = () => crypto.randomUUID();
 
-function suite(name, sql) {
+const suite = (name, sql) => describe(name, { concurrency: 8 }, () => {
   const partner = `test-${uuid()}`, store = sqlStore(sql, partner), rig = partnerRig(createPartner, store);
   contractSuite(test, name, { ...rig, sample: SAMPLE });
   const row = more => ({ requestId: uuid(), sandbox: uuid(), item: "Main room", date: "2027-02-12", price: 240, people: 60, state: "held", expiresAt: Date.now() + 60_000, ...more });
@@ -40,6 +40,7 @@ function suite(name, sql) {
     assert.ok(cols.includes("request_id")); assert.deepEqual(cols.filter(c => /name|mail|contact|phone|key/.test(c)), []);
   });
   after(async () => { await sql`delete from bookings where partner = ${partner}`; await sql.close?.(); });
-}
-suite("Postgres in Node", await pglite());
+});
+const local = await pglite();
+suite("Postgres in Node", local);
 if (url) suite("Neon", neon(url)); else test("Neon", { skip: "DATABASE_URL is not set" }, () => {});
