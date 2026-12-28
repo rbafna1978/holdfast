@@ -1,0 +1,10 @@
+{
+  "id": "larkspur_catering", "label": "Larkspur Catering", "prefix": "LC", "color": "#7a3b2e",
+  "tagline": "Hot food and trays, delivered and cleared.",
+  "offers": "food",
+  "options": [
+    { "item": "Hot buffet", "detail": "Two mains, one vegan, plates included", "price": 540, "capacity": 80 },
+    { "item": "Snack trays", "detail": "Wraps, fruit and dips", "price": 300, "capacity": 70 },
+    { "item": "Coffee and cookies", "detail": "Two urns and a cookie box", "price": 90, "capacity": 30 }
+  ]
+}

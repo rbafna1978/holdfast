@@ -1,0 +1,1 @@
+Copied without changes from https://github.com/cognizant-ai-labs/agentic-web, folder `skills/agentify-website`, commit `a5efcf59148eebb7f37a97874532f9f6d03637df`. Apache-2.0, see LICENSE. Do not edit files here.

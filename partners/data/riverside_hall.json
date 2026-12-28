@@ -1,0 +1,10 @@
+{
+  "id": "riverside_hall", "label": "Riverside Hall", "prefix": "RH", "color": "#1f4e5f",
+  "tagline": "Rooms by the river for club nights, showcases and talks.",
+  "offers": "rooms",
+  "options": [
+    { "item": "Main room", "detail": "Stage, chairs and kitchen access", "price": 240, "capacity": 80 },
+    { "item": "Garden room", "detail": "Long tables, doors to the terrace", "price": 180, "capacity": 60 },
+    { "item": "Studio", "detail": "One big table and a whiteboard", "price": 120, "capacity": 25 }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "stagecraft_av", "label": "Stagecraft AV", "prefix": "SA", "color": "#43356b",
+  "tagline": "Sound and screens, set up before your doors open.",
+  "offers": "sound and projection",
+  "options": [
+    { "item": "PA and projector", "detail": "Two speakers, two mics, screen", "price": 130, "capacity": 100 },
+    { "item": "Projector only", "detail": "Projector and screen, no sound", "price": 60, "capacity": 100 },
+    { "item": "Single speaker", "detail": "Battery speaker and one mic", "price": 40, "capacity": 30 }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "local": {
+    "site": "http://127.0.0.1:8080",
+    "riverside_hall": "http://localhost:8081",
+    "larkspur_catering": "http://localhost:8082",
+    "stagecraft_av": "http://localhost:8083"
+  }
+}
