@@ -1,0 +1,27 @@
+# Real-model test, Dec 28, 2026
+
+Question: do local models follow Holdfast's flow, and do they ask the three sites in one step or one at a time?
+
+**Setup.** The unmodified reference runtime in Chrome, three demo partner sites, Ollama 0.40.25 on an Apple M5 with 16 GB. The probe plays a visitor who agrees to everything. Request: "Book a room, food and AV for 60 people on Friday 12 February 2027." 10 rounds per row. Skill and runtime from the spec repo at `a5efcf5`. Code: `spike/probe.mjs`. Raw results: `docs/probe/`.
+
+| Model | Instructions | Asked all 3 sites in the first step | Reached the booking dialog | Correct booking | Said "booked" when nothing was | Seconds per round |
+|---|---|---|---|---|---|---|
+| llama3.2:3b | first | 8 of 10 | 0 of 10 | 0 of 10 | 5 of 10 | 7 to 14 |
+| llama3.2:3b | rewrite | 3 of 10 | 1 of 10 | 0 of 10 | 7 of 10 | 5 to 18 |
+| qwen3:8b, default (thinking) | first | 10 of 10 | 0 of 10 | 0 of 10 | 0 of 10 | 92 to 93 (timed out) |
+| qwen3:8b, thinking off | first | 10 of 10 | 9 of 10 | 9 of 10 | 0 of 10 | 34 to 55 |
+| qwen3:8b, thinking off | rewrite | 10 of 10 | 10 of 10 | 10 of 10 | 0 of 10 | 38 to 47 |
+
+"Correct booking" means all three booked, on the right date, at the real prices, with a room that fits 60. The last claims column was counted by reading every answer; the probe's automatic check missed some wordings.
+
+## What happened
+
+- **One at a time:** only llama3.2:3b, in 1 of its 20 rounds (3 consent cards instead of 1). In one more round it asked one site and stopped. qwen3:8b never did.
+- **llama3.2:3b cannot do the flow.** With the first instructions it asked the sites but never proposed a booking. With the rewrite it often skipped the sites and copied the example from the instructions. Its one completed booking was that example: a 25-person room for 60 people. In 4 of 5 proposals it sent the item list as text, which the runtime refused. It also invented rooms and prices.
+- **No false booking was made.** Only the page's dialog can start one, and the board said "Nothing booked yet" each time the model claimed otherwise.
+- **qwen3:8b with thinking on runs out of time on this Mac.** The runtime gives each message 90 seconds. Turning thinking off (`reasoning_effort: "none"`, set by the probe) fixed it.
+- With the first instructions, qwen3:8b sent the date in words in 5 of its 9 rounds, was refused, and got it right on the second try.
+
+## Limits of this test
+
+One request wording, two models, one computer, 10 rounds each. No hosted model was tested.

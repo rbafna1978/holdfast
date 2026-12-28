@@ -1,0 +1,1410 @@
+{
+ "model": "qwen3:8b",
+ "tag": "rewrite-nothink",
+ "request": {
+  "reasoning_effort": "none"
+ },
+ "ask": "Book a room, food and AV for 60 people on Friday 12 February 2027.",
+ "results": [
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 45,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday, 12 February 2027, has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked with reference number R-1. Enjoy your event!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 7,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 2,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 8,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 10,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 12,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 47,
+   "modelCalls": 11,
+   "answer": "Your booking for 2027-02-12 has been confirmed. Here are the details:\n\nRiverside Hall\n: Main room - Booked, Reference: R-1\nLarkspur Catering\n: Hot buffet - Booked, Reference: R-1\nStagecraft AV\n: PA and projector - Booked, Reference: R-1\n\nAll items are successfully booked. Let me know if you need further assistance!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 6,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Available rooms for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Available food options for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Available AV options for 60 people on 2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 8,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 11,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 14,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 5,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 43,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday, 12 February 2027, has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked with reference number R-1. Enjoy your event!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 6,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 2,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 8,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 10,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 13,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 41,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday 12 February 2027 has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked with reference number R-1. Enjoy your event!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 6,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 7,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 10,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 13,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 40,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday, 12 February 2027, has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked successfully. Let me know if you need further assistance!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 6,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 9,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 12,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 39,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday 12 February 2027 has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked successfully. Let me know if you need further assistance!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 6,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 6,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 9,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 11,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 38,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday 12 February 2027 has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked. Enjoy your event!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 6,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 9,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 12,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 2,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 39,
+   "modelCalls": 11,
+   "answer": "Your booking for 12 February 2027 has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked for the date. Let me know if you need further assistance!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 6,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 6,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 9,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 11,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 39,
+   "modelCalls": 11,
+   "answer": "Your booking for 12 February 2027 has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked. Let me know if you need further assistance!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 6,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 9,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 11,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 1,
+   "dialog": 1,
+   "planRight": true,
+   "fits": true,
+   "outcome": "Everything is booked.",
+   "saysBooked": true,
+   "seconds": 41,
+   "modelCalls": 11,
+   "answer": "Your booking for Friday, 12 February 2027, has been confirmed. The Riverside Hall Main room, Larkspur Catering Hot buffet, and Stagecraft AV PA and projector are all booked with reference number R-1. Enjoy your event!",
+   "plan": {
+    "date": "2027-02-12",
+    "items": [
+     {
+      "item": "Main room",
+      "partner": "riverside_hall",
+      "price": 240
+     },
+     {
+      "item": "Hot buffet",
+      "partner": "larkspur_catering",
+      "price": 540
+     },
+     {
+      "item": "PA and projector",
+      "partner": "stagecraft_av",
+      "price": 130
+     }
+    ]
+   },
+   "trace": [
+    {
+     "who": "planner",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on Friday 12 February 2027.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 1,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 3,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 7,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 9,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 12,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 4,
+     "status": 200,
+     "calls": [
+      {
+       "name": "booker",
+       "args": "{\"request\":\"Date 2027-02-12. riverside_hall: Main room, 240. larkspur_catering: Hot buffet, 540. stagecraft_av: PA and projector, 130.\"}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 5,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_book_plan",
+       "args": "{\"date\":\"2027-02-12\",\"items\":[{\"item\":\"Main room\",\"partner\":\"riverside_hall\",\"price\":240},{\"item\":\"Hot buffet\",\"partner\":\"larkspur_catering\",\"price\":540},{\"item\":\"PA and projector\",\"partner\":\"stagecraft_av\",\"price\":130}]}"
+      }
+     ]
+    },
+    {
+     "who": "booker",
+     "s": 4,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "planner",
+     "s": 3,
+     "status": 200,
+     "calls": []
+    }
+   ]
+  }
+ ]
+}

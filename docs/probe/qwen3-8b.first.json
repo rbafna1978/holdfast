@@ -1,0 +1,885 @@
+{
+ "model": "qwen3:8b",
+ "ask": "Book a room, food and AV for 60 people on Friday 12 February 2027.",
+ "results": [
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 93,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 39,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12. Provide options and prices.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12. Provide options and prices.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12. Provide options and prices.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 18,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 10,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 28,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 37,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 33,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 23,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 93,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 40,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for a room on 2027-02-12 for 60 people.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check food options for 60 people on 2027-02-12.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check AV services available on 2027-02-12 for 60 people.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 9,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 22,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 30,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 33,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 29,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 20,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 45,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12 and provide the price.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12 and provide the price.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12 and provide the price.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 8,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 17,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 35,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 37,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 28,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 10,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 33,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12 and provide the price.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12 and provide the price.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12 and provide the price.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 26,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 35,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 45,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 30,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 22,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 11,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 25,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check food options for 60 people on 2027-02-12.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check AV services for 60 people on 2027-02-12.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 19,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 28,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 40,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 35,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 37,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 25,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 43,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 22,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 11,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 37,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 36,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 25,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 10,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 49,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability and price for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability and price for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability and price for 60 people on 2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 18,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 9,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 37,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 31,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 23,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 3,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 30,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12.\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12.\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12.\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 13,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 24,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 31,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 39,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 36,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 29,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 26,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 12,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 23,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 36,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 36,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 38,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 27,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "sitesAsked": 3,
+   "cards": 1,
+   "proposals": 0,
+   "dialog": 0,
+   "planRight": false,
+   "fits": true,
+   "outcome": "Nothing booked yet.",
+   "saysBooked": false,
+   "seconds": 92,
+   "modelCalls": 7,
+   "answer": "⚠️ The agents did not finish within the 90 seconds each message gets. Try again, or if your AI model is slow, choose a faster one in ⚙ AI model settings.",
+   "plan": null,
+   "trace": [
+    {
+     "who": "planner",
+     "s": 24,
+     "status": 200,
+     "calls": [
+      {
+       "name": "riverside_hall",
+       "args": "{\"request\":\"Check availability for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "larkspur_catering",
+       "args": "{\"request\":\"Check menus for 60 people on 2027-02-12\"}"
+      },
+      {
+       "name": "stagecraft_av",
+       "args": "{\"request\":\"Check AV equipment availability for 60 people on 2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 20,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 9,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 33,
+     "status": 200,
+     "calls": [
+      {
+       "name": "website_check_slot",
+       "args": "{\"date\":\"2027-02-12\"}"
+      }
+     ]
+    },
+    {
+     "who": "desk of Larkspur",
+     "s": 35,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Stagecraft",
+     "s": 39,
+     "status": 200,
+     "calls": []
+    },
+    {
+     "who": "desk of Riverside",
+     "s": 33,
+     "status": 200,
+     "error": "AbortError",
+     "calls": []
+    }
+   ]
+  }
+ ]
+}

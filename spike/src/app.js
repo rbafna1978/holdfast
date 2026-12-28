@@ -1,6 +1,7 @@
 import { bookAll } from "./coordinator.js";
 export const PARTNERS = {
   riverside_hall: { label: "Riverside Hall", origin: "http://localhost:8081" },
+  larkspur_catering: { label: "Larkspur Catering", origin: "http://127.0.0.1:8082" },
   stagecraft_av: { label: "Stagecraft AV", origin: "http://[::1]:8083" },
 };
 export const App = { contact: null, legs: [] };

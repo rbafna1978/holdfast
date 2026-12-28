@@ -37,20 +37,33 @@ function script(messages, tools) {
   const sys = messages.filter(m => m.role === "system").map(m => m.content).join("\n"), users = messages.filter(m => m.role === "user"), ask = String(users.at(-1)?.content || "");
   const after = messages.slice(messages.lastIndexOf(users.at(-1)) + 1).filter(m => m.role === "tool"), has = n => tools.some(t => t.function.name === n);
   const c = (name, args) => ({ name, arguments: JSON.stringify(args) });
-  if (sys.includes("ROLE:partner")) {
+  if (sys.includes("You are the desk of")) {
     if (after.length) return { text: String(after.at(-1).content).slice(0, 300) };
     const id = /id (\S+)/.exec(ask)?.[1];
     if (/^Hold/.test(ask)) return { calls: [c("website_hold_slot", { requestId: id, date: "2027-02-12" })] };
     if (/^Confirm/.test(ask)) return { calls: [c("website_confirm_slot", { requestId: id })] };
     return { calls: [c("website_check_slot", { date: "2027-02-12" })] };
   }
-  if (sys.includes("ROLE:booker")) return after.length ? { text: String(after.at(-1).content).slice(0, 400) } : { calls: [c("website_book_plan", { date: "2027-02-12", items: [{ partner: "riverside_hall", item: "Main room, 60 people", price: 240 }, { partner: "stagecraft_av", item: "PA and projector", price: 130 }] })] };
+  if (sys.includes("You are the booker for")) return after.length ? { text: String(after.at(-1).content).slice(0, 400) } : { calls: [c("website_book_plan", { date: "2027-02-12", items: [{ partner: "riverside_hall", item: "Main room", price: 240 }, { partner: "stagecraft_av", item: "PA and projector", price: 130 }] })] };
   const both = f => ({ calls: [c("riverside_hall", { request: f("hall") }), c("stagecraft_av", { request: f("av") })] });
   const verb = /^(Hold|Confirm)/.exec(ask)?.[1];
   if (verb) return after.length ? { text: `${verb}: done.` } : both(k => `${verb} Fri 12 Feb 2027, id ${IDS[k]}`);
   if (!after.length) return both(k => k === "hall" ? "What rooms fit 60 people on Fri 12 Feb 2027, 7pm to 11pm, and what do they cost?" : "Is a PA and projector free on Fri 12 Feb 2027, 7pm to 11pm, and what does it cost?");
   if (after.length === 2 && has("booker")) return { calls: [c("booker", { request: "Book the main room and the PA and projector." })] };
   return { text: "That is the result. The plan board shows each item." };
+}
+// The probe sets live.model to send the runtime's own requests to a local Ollama model.
+export const live = { model: "", extra: {}, log: [] };
+async function ollama(req, res, sent) {
+  const t = Date.now(), entry = { sent, reply: "", ms: 0 }; live.log.push(entry);
+  const stop = new AbortController(); res.on("close", () => stop.abort());
+  try {
+    const r = await fetch("http://127.0.0.1:11434/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...sent, model: live.model, ...live.extra }), signal: stop.signal });
+    entry.status = r.status; res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") });
+    for await (const c of r.body) { entry.reply += Buffer.from(c).toString(); res.write(c); }
+    res.end();
+  } catch (e) { entry.error = e.name; res.destroy(); }
+  entry.ms = Date.now() - t;
 }
 function llm(res, { messages, tools = [], model }) {
   const r = script(messages, tools), send = d => res.write(`data: ${JSON.stringify(d)}\n\n`);
@@ -62,7 +75,7 @@ function serve(dir, port, host, api) {
   return createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
     try {
-      if (dir === "caller" && url.pathname === "/api/llm/chat/completions") return llm(res, await body(req));
+      if (dir === "caller" && url.pathname === "/api/llm/chat/completions") { const b = await body(req); return live.model ? ollama(req, res, b) : llm(res, b); }
       if (dir === "caller" && url.pathname === "/api/llm/models") return json(res, { data: [{ id: "scripted-model" }] });
       if (api && /^\/(api|test)\//.test(url.pathname)) return await api(req, res, url);
       const p = normalize(url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname);
@@ -71,5 +84,5 @@ function serve(dir, port, host, api) {
     } catch (e) { if (!res.headersSent) json(res, { error: e.code || e.message }, e.code === "ENOENT" ? 404 : 500); }
   }).listen(port, host);
 }
-export const servers = [serve("caller", 8080, "127.0.0.1"), serve("hall", 8081, "127.0.0.1", partner()), serve("av", 8083, "::1", partner())];
+export const servers = [serve("caller", 8080, "127.0.0.1"), serve("hall", 8081, "127.0.0.1", partner()), serve("food", 8082, "127.0.0.1", partner()), serve("av", 8083, "::1", partner())];
 console.log("One-step: http://127.0.0.1:8080/   Baseline: http://127.0.0.1:8080/?mode=baseline");

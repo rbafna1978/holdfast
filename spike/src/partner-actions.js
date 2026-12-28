@@ -13,7 +13,7 @@ const windowed = (name, description, properties, run) => ({ name, description, e
 const s = { type: "string", maxLength: 80 };
 export function registerActions(actions) {
   actions.register({ name: "check_slot", description: "Read what is free on a date and its price.", effect: "read", availability: "bridge", callerOrigins: CALLERS,
-    inputSchema: { type: "object", additionalProperties: false, required: ["date"], properties: { date: s } }, execute: ({ date }) => ({ date, item: SITE.item, price: SITE.price, free: true }) });
-  actions.register(windowed("hold_slot", "Hold this for 10 minutes:", { requestId: s, date: s }, a => post("hold", { ...a, item: SITE.item, price: SITE.price })));
+    inputSchema: { type: "object", additionalProperties: false, required: ["date"], properties: { date: s } }, execute: ({ date }) => ({ date, options: SITE.options }) });
+  actions.register(windowed("hold_slot", "Hold this for 10 minutes:", { requestId: s, date: s }, a => post("hold", { ...a, item: SITE.options[0].item, price: SITE.options[0].price })));
   actions.register(windowed("confirm_slot", "Confirm this hold:", { requestId: s }, a => post("confirm", { ...a, contact: { name: "Window", email: "w@example.test" } })));
 }
