@@ -1,0 +1,167 @@
+# Holdfast design
+
+Status: approved by Rishit on Dec 28. Deadline: Jan 11, 2027, 8:00 AM PT. Site stays live through Jan 18, 5 PM PT.
+
+## Intent
+
+A student club needs a room, food and AV for the same night. Booking them one by one can leave the club with a paid room and no projector. Holdfast asks each site for a short hold, books only when every hold is in, and undoes everything if one site says no. If a site goes silent it says "unknown" and keeps checking.
+
+The reusable part is a small contract any booking site can implement (hold, confirm, release, status), a client library, and a test kit that breaks partners on purpose.
+
+**Goals**
+- Every plan ends as all booked or nothing booked once every site has answered.
+- "Unknown" is shown as unknown. A silent site is never reported as booked or as free.
+- One consent card and one confirmation for the whole plan in the default flow.
+- Passes `check_site.mjs` and `check_partner.mjs` on the live URLs.
+
+**Non-goals:** payments, sign-in, real bookings, email, a server that finishes a plan after the tab is closed.
+
+**This has failed if** it sends a write without a confirmation, repeats a write whose outcome is unknown, puts a visitor's key or contact details anywhere they should not go, or claims a booking it has not read back.
+
+## Does the one-step flow conform to the spec?
+
+Source: `docs/worldwide_agentic_web_mvp_spec.md`, MVP Profile 0.3, commit `1dea725`. L = line number.
+
+**What the spec requires for writes**
+
+| Where | Exact text | One-step flow |
+|---|---|---|
+| §3.1, L204-205 | "The runtime MUST validate arguments and show the user the destination and arguments before a write or irreversible operation. Cross-site action transport is an extension." | The dialog lists each origin, item, date and price before anything is sent. |
+| §3.1, L200-201 | "Support MCP as the baseline interface for tools and data. Ask for user approval before discovering or calling a third-party MCP service." | Partners expose the contract as MCP tools. The first call comes after the dialog. |
+| §3.1, L208-210 | "Timeouts and disconnects after a write begins MUST be reported as having an unknown outcome. [...] the browser runtime MUST NOT independently repeat a write whose outcome is unknown." | A lost write is followed only by status reads. |
+| §3.2, L238-241 | "it MUST identify the external origin and purpose of the contact and obtain the user's approval before each contact" | The card shows every site's origin and exact question, each with its own checkbox. |
+| §5, L421-422 | "User-owned writes: The runtime, not the model, owns confirmation. The executed action, origin, arguments, request identifier, and receipt are bound to the reviewed proposal." | Code sends exactly what the dialog showed, under request IDs created for that plan. |
+
+**What it says about cross-site actions**
+- §1.2, L84-86: "A cross-site action is owned by another origin and requires a transport mechanism, origin checks, authorization, and any required user confirmation; cross-site action transport is outside the minimum profile."
+- §3.2, L268-269: "Cross-origin invocation of site-registered actions is an extension and is not required for MVP conformance. Such actions remain on their owning origin and retain that origin's authentication and authorization controls."
+
+**Partner windows.** The words "window" and "popup" do not appear in any requirement in the spec. "Popup" appears once, at L456 in section 7 (extensions, outside the minimum profile), in a link to nsDeploy's action notes. The window rule itself is in:
+- README L196-197: "A shared write, such as a booking, opens the partner's own window, where the visitor confirms it."
+- README L567-568, and `linking.md`, which describe the reference runtime.
+- nsDeploy's `actions.md`: "Remote writes always use a popup with first-party review."
+
+Organizers, Nov 24 Q&A: the runtime is "one example implementation" and "The only hard requirement is compliance with the spec".
+
+**Conclusion.** No spec requirement is broken, and calling the partner as an MCP service is the path section 3.1 names. The unclear part: the README states the window as how shared writes work, and the spec never says *where* "any required user confirmation" must happen. A judge could reasonably expect the window. So the question goes to the forum ([draft](../../forum-question.md)) and both flows ship behind a toggle.
+
+## Approaches considered
+
+| | Trade-off | Decision |
+|---|---|---|
+| Reference windows for hold and again for confirm | 12 clicks for two partners, measured in the spike | Dropped |
+| One window per partner covering hold and booking | Closest to the README. Partner sees its own confirmation. More clicks | **Fallback** |
+| One dialog on the page, partners called over MCP | 2 clicks, measured. Partner relies on the caller's dialog, so it only suits bookings with no sign-in or payment | **Default** (picked by Rishit, Dec 22) |
+
+Default is one-step unless the organizers say no. Changing it is one constant.
+
+## Parts
+
+```
+Holdfast page (site/)
+  planner ──asks──> 3 partner networks (each reads its own live options)
+     └──> booker ──proposes──> book_plan ──> dialog ──> coordinator (code)
+                                                          │ MCP: hold, confirm, release, status
+                              Riverside Hall   Larkspur Catering   Stagecraft AV
+                                    └──────── one Neon table ────────┘
+```
+
+- **`kit/`**: the reusable part. Contract text, partner handler, coordinator, client, memory and Neon stores, test kit.
+- **`site/`**: the Holdfast page on the unmodified reference runtime. Two agents: `planner` (front) and `booker`.
+- **`partners/`**: one template and three data files, built into three sites on three origins. Catering is cut first.
+
+The spike's `scout` was dropped: the planner asks the partners itself, which saves a model call.
+
+## The contract
+
+Four MCP tools at `POST /mcp`. **`requestId` is a required UUID on every call.** The caller creates one per item per plan. A missing or malformed ID is an error and changes nothing.
+
+| Tool | Arguments | Effect |
+|---|---|---|
+| `hold_slot` | `requestId, sandbox, item, date, price, holdSeconds, demoFault?` | held, or refused with a reason |
+| `confirm_slot` | `requestId, contact` | held becomes booked |
+| `release_slot` | `requestId` | held or booked becomes released |
+| `slot_status` | `requestId` | read only |
+
+Each returns `{ requestId, state, expiresAt?, reference?, reason? }`. States: `held`, `booked`, `refused`, `released`, `expired`, `none`.
+
+Rules a partner must follow:
+1. The same call with the same `requestId` any number of times has one effect and gives the same answer. (In the spike, one confirm reached the partner twice.)
+2. The same `requestId` with a different item, date or price is an error.
+3. `refused`, `released` and `expired` are final. A late confirm cannot revive them.
+4. Releasing an ID the partner has never seen records it as `released`, so a hold that arrives late does nothing.
+5. The partner checks the item exists and the price is current. The model's numbers are never trusted.
+6. Hold time is 10 to 600 seconds, 300 by default. The partner's clock decides expiry.
+7. IDs are remembered for at least 24 hours.
+
+## Booking a plan
+
+1. Save the plan (request IDs, no contact details) in the browser.
+2. Send all holds. If any is refused or silent, undo.
+3. When all are held, record `confirmSent`, then send all confirms.
+4. Any lost reply is resolved by reading status, never by sending again.
+5. Settle, using the table below.
+
+| What the sites say | What happens |
+|---|---|
+| All booked | Done |
+| Any site is certainly not booked (refused, released, expired, none, or still only held after confirm) | Release every other site, bookings included |
+| A site is silent, the others are booked | "Unknown". Check every 5 seconds, slowing to every 30. **Check again** checks now |
+| Silent site comes back `expired` | Other bookings are cancelled automatically |
+| Silent site comes back `booked` | Plan is booked |
+| A cancellation's reply is lost | Read, and send again only if the site says it is still held or booked |
+
+**One case the condition as written cannot cover.** If a site stays silent *past* its hold time, that does not prove the hold lapsed: it may have booked first and then gone down. Cancelling the others on the clock alone could leave the club with only the AV. So the automatic cancel happens when the site answers `expired`. Until then the plan stays "unknown", and after the hold time passes the visitor also gets **Cancel everything**, which releases the others now and the silent site when it returns.
+
+The spec limits the browser runtime to the lifetime of the page (§1.1, "Tab-scoped execution"). If the tab closes mid-plan, reopening Holdfast resumes it: confirms already sent means keep checking, otherwise release. A browser lock stops a second tab from resuming a plan the first is still running.
+
+## Fallback flow: partner windows
+
+Same page dialog, then one "Open Riverside Hall" prompt per site. The partner's window says: "Hold this until 7:05 PM and book it if the rest of the plan can be held too." Confirming there places the hold. When all are held, confirms go over MCP as before. The partner has reviewed the write on its own origin, and each partner is confirmed once. Uses the reference `ActionBridgeClient`, unmodified.
+
+Toggle: a "Confirm on: this page / each site's own window" control, visible on the page without opening settings and described in the README, also `?confirm=window`.
+
+## Consent card
+
+All partner questions sent in one model step share one card. A model that asks one site at a time would show one card per site. The card therefore offers an unticked "Don't ask again for these sites in this visit", which is the "explicit user choice" of §3.2 and is scoped to origin and session (§5, L399). Whether this matters is what the Ollama test answers.
+
+## Data
+
+- **Contact is demo only.** The dialog shows a fixed "Demo Guest, guest@example.com" with no input fields. Partners reject any address outside `@example.com`, and never store the contact.
+- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, state, expiry, reference, demo fault, times. No names, emails, keys or chat text.
+- **Cleanup:** rows older than 24 hours are deleted on every hold and by a daily Vercel cron. Hobby cron runs once a day, so the dialog says: "Demo booking. We send a made-up guest name, not yours. The booking record is deleted within 3 days."
+- **Sandbox:** each browser gets its own copy of the demo calendar, so judges do not take each other's slots. Two tabs in one browser do compete.
+- **Neon account:** Rishit signs up directly at neon.com. Stop if it asks for a card.
+
+## Security
+
+- Visitor's model key goes from the browser to the provider only. Never to Holdfast or a partner.
+- Partner text (reasons, options) is untrusted: rendered as text, reasons cut to 120 characters, states checked against the fixed list. It can never start a write, because only the dialog can.
+- Partners accept browser calls from Holdfast's exact origin. That stops other pages, not scripts, so it is not authentication. The unguessable `requestId` is what allows a release. Limits: 20 rows per sandbox, 5,000 per partner.
+- `DATABASE_URL` lives only in Vercel's environment settings.
+
+## No-key demo and fault switch
+
+- `llm_router.mock` with a scripted model at the site's own path, labelled "Demo mode: scripted answers, no AI model". It runs the real agent network and the real booking code. Entering a key switches to a real model.
+- A "Break something" menu, labelled as a demo: slot just taken, site down, reply lost after booking, silent then lapses, silent then booked. The fault is stored per booking so it affects one visitor only.
+
+## Tests
+
+| Layer | Covers |
+|---|---|
+| Contract suite (memory store, Neon, and any live URL) | All seven rules, duplicate confirm, late confirm, bad IDs, wrong origin |
+| Coordinator against real local HTTP partners | Every row of the settle table, real dropped connections, resume after reload |
+| Browser (Chrome) | Click counts in both flows, refused consent, closed partner window, bad key, peer down, malformed manifest, reload mid-booking |
+| Official | `build_network --check`, `check_partner.mjs` per partner, `check_site.mjs` local and live |
+| Real model | Ollama: does it ask all sites in one step, and does it propose a valid plan |
+
+## Known limits (go in the README)
+
+- A closed tab does not finish or cancel a plan until it is reopened.
+- Bookings are fictional. All three partners are ours and share one database; real ones would not.
+- A real partner that needs sign-in or payment needs its own window.
+- For a moment between confirms, some sites are booked and others are not. Holdfast repairs that; it cannot prevent it.
+
+## Left to the builder
+
+Visual design (frontend-design, in the build), exact copy, item lists and prices.

@@ -1,0 +1,6 @@
+:root{--ns-primary:#1f4d3a;--ns-accent:#1f4d3a}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;color:#17211c;background:#f6f5f0}
+header{padding:14px 24px;background:#1f4d3a;color:#fff}main{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:24px;max-width:1200px;margin:auto}
+h1{font-size:22px}ul{list-style:none;padding:0}li{background:#fff;border:1px solid #d9d6c9;border-radius:10px;padding:14px;margin:10px 0;display:flex;justify-content:space-between}
+[data-ns-slot=agents],[data-ns-slot=header]{display:none}dialog,.card{border:1px solid #1f4d3a;border-radius:12px;padding:20px;background:#fff;max-width:560px}
+.ask{margin:10px 0;padding:10px;background:#f6f5f0;border-radius:8px}.ask small{display:block;color:#555}button{padding:9px 16px;border-radius:8px;border:1px solid #1f4d3a;background:#1f4d3a;color:#fff;font:inherit;margin:8px 8px 0 0}button.ghost{background:#fff;color:#1f4d3a}
+label{display:block;margin:8px 0}input[type=text],input[type=email]{width:100%;padding:8px;font:inherit}

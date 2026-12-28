@@ -1,0 +1,9 @@
+node_modules/
+.env*
+.vercel/
+.superpowers/
+dist/
+spike/out/
+spike/shots/
+.DS_Store
+.claude/
