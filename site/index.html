@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holdfast</title><meta name="description" content="Book a room, food and AV from three sites at once. All of it gets booked, or none of it.">
+<link rel="icon" href="icon.svg"><link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css"><script type="module" src="site.js"></script>
+</head>
+<body>
+<header><h1>Holdfast</h1><p>All of it gets booked, or none of it.</p></header>
+<main>
+<section id="assistant" aria-labelledby="assistant-title">
+  <h2 id="assistant-title">Say what you need</h2>
+  <p id="assistant-status" role="status">Starting the assistant. If this message stays, it could not load, and you can still use the plan.</p>
+  <div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div><div data-ns-slot="settings"></div></div>
+  <p class="fine">Your messages go to the AI provider you choose in the settings. Your key stays in this browser.</p>
+</section>
+<section id="plan" aria-labelledby="plan-title" data-outcome="open">
+  <h2 id="plan-title">Your event</h2>
+  <form id="event">
+    <label>Date <input id="date" type="date"></label>
+    <label>People <input id="people" type="number" min="1" step="1" inputmode="numeric"></label>
+    <label>Budget in $ <input id="budget" type="number" min="1" inputmode="numeric" placeholder="Optional"></label>
+  </form>
+  <ol id="stubs"></ol>
+  <p id="outcome" role="status"></p>
+  <ul id="problems" role="alert"></ul>
+  <div class="buttons"><b id="total"></b><button id="book" hidden></button><button id="again" hidden>Check again</button><button id="cancel" class="quiet" hidden>Cancel everything</button><button id="over" class="quiet" hidden>Plan another event</button><button id="ask" class="quiet"></button></div>
+  <div id="ask-here"></div>
+  <p class="demo"><label>Demo: make Stagecraft AV misbehave <select id="fault"><option value="">No, it works normally</option></select></label></p>
+</section>
+</main>
+<footer>The three businesses are made up and nothing here is a real booking. Holdfast is open source under Apache-2.0.</footer>
+</body>
+</html>

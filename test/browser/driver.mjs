@@ -1,0 +1,48 @@
+// Opens the built page in Chrome and plays the visitor. Each visit is its own browser profile.
+import { chromium } from "playwright-core";
+import { readFileSync } from "node:fs";
+const ORIGINS = JSON.parse(readFileSync("origins.json", "utf8")).local;
+export const SITES = Object.keys(ORIGINS).filter(k => k !== "site");
+export const DATE = "2027-02-12", ASK = "Book a room, food and AV for 60 people on Friday 12 February 2027.";
+export const GOOD = { date: DATE, items: [{ partner: "riverside_hall", item: "Main room", price: 240 }, { partner: "larkspur_catering", item: "Hot buffet", price: 540 }, { partner: "stagecraft_av", item: "PA and projector", price: 130 }] };
+let browser; export const launch = async () => { browser ??= await chromium.launch({ channel: "chrome", headless: true }); }, quit = () => browser?.close();
+
+const call = (name, args) => ({ name, arguments: JSON.stringify(args) });
+// A model that asks some sites, then proposes exactly `plan`, then says `answer`.
+export const model = ({ plan = GOOD, ask = SITES, answer = "Done." } = {}) => messages => {
+  const system = messages.filter(m => m.role === "system").map(m => m.content).join("\n"), last = messages.findLastIndex(m => m.role === "user"), tools = messages.slice(last + 1).filter(m => m.role === "tool");
+  if (/You are the desk of/.test(system)) return tools.length ? { text: tools.at(-1).content } : { calls: [call("website_check_options", { date: DATE })] };
+  if (/You are the booker/.test(system)) return tools.length ? { text: tools.at(-1).content } : { calls: [call("website_book_plan", plan)] };
+  if (ask.length && !tools.length) return { calls: ask.map(s => call(s, { request: `What do you have for 60 people on ${DATE}, and what does it cost?` })) };
+  if (plan && tools.length <= ask.length) return { calls: [call("booker", { request: "Book it." })] };
+  return { text: answer };
+};
+const sse = r => [{ choices: [{ delta: r.calls ? { tool_calls: r.calls.map((f, index) => ({ index, id: `c${index}${Math.random()}`, type: "function", function: f })) } : { content: r.text } }] }, { choices: [{ delta: {}, finish_reason: r.calls ? "tool_calls" : "stop" }] }].map(d => `data: ${JSON.stringify({ model: "test", ...d })}\n\n`).join("") + "data: [DONE]\n\n";
+
+export async function visit({ script, fault, context } = {}) {
+  const ctx = context ?? await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage(); page.setDefaultTimeout(5000);
+  const v = { ctx, page, turns: 0, n: { cards: 0, dialogs: 0, windows: 0, clicks: 0 }, llm: [], sent: [], errors: [] };
+  page.on("popup", () => v.n.windows++); page.on("pageerror", e => v.errors.push(e.message));
+  page.on("request", r => {
+    const url = new URL(r.url()), site = SITES.find(s => ORIGINS[s] === url.origin);
+    if (url.pathname.endsWith("/chat/completions")) v.llm.push(r.postData() ?? "");
+    if (!site || r.method() !== "POST" && r.method() !== "GET") return;
+    const params = r.method() === "POST" ? JSON.parse(r.postData()).params : null; v.sent.push({ site, op: params?.name ?? "file", args: params?.arguments, path: url.pathname });
+  });
+  if (script) await page.route("**/api/llm/chat/completions", r => r.fulfill({ contentType: "text/event-stream", body: sse(script(r.request().postDataJSON().messages)) }));
+  Object.assign(v, {
+    writes: op => v.sent.filter(s => s.op === op), click: async l => { v.n.clicks++; await l.click(); },
+    open: async (path = "/") => { await page.goto(`${ORIGINS.site}${path}`); await page.waitForFunction(() => document.body.dataset.ready === "yes"); if (fault) await page.selectOption("#fault", fault); },
+    say: async text => { v.turns++; await page.fill("#ns-input", text); await page.press("#ns-input", "Enter"); },
+    consent: async (yes = true) => { const c = page.locator(".ask-card:not([data-done])"); await c.waitFor(); v.n.cards++; await v.click(c.getByRole("button", { name: yes ? /^Ask/ : "Don't ask" })); },
+    dialog: async () => { const d = page.locator("dialog[open]"); await d.waitFor(); v.n.dialogs++; return d; },
+    confirm: async (yes = true) => v.click((await v.dialog()).getByRole("button", { name: yes ? /^Book/ : "Don't book" })),
+    settled: () => page.waitForFunction(n => document.querySelectorAll(".page-check").length >= n && !document.querySelector("#ns-input").placeholder.startsWith("Add"), v.turns),
+    outcome: name => page.locator(`#plan[data-outcome="${name}"]`).waitFor(),
+    text: s => page.locator(s).innerText(),
+    // What each site itself says about every requestId this visit held.
+    truth: () => Promise.all(v.writes("hold_slot").map(async h => JSON.parse((await (await fetch(`${ORIGINS[h.site]}/mcp`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "slot_status", arguments: { requestId: h.args.requestId } } }) })).json()).result.content[0].text).state)),
+    close: () => ctx.close(),
+  });
+  await v.open(); return v;
+}

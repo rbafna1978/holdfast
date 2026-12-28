@@ -57,9 +57,10 @@ export async function recheck(plan, { cancel = false } = {}) {
   });
 }
 
-// Keeps checking until the plan is settled or signal aborts, more slowly as time passes.
+// Keeps checking until the plan is settled or signal aborts: steadily for a minute, then more and more slowly.
 export async function watch(plan, { everyMs = 5000, maxMs = 30_000, signal } = {}) {
-  for (let ms = everyMs; plan.outcome === "unknown" && !signal?.aborted; ms = Math.min(ms * 2, maxMs)) { await pause(ms, signal); if (!signal?.aborted) await recheck(plan); }
+  const from = Date.now();
+  for (let ms = everyMs; plan.outcome === "unknown" && !signal?.aborted; ms = Date.now() - from < 60_000 ? everyMs : Math.min(ms * 2, maxMs)) { await pause(ms, signal); if (!signal?.aborted) await recheck(plan); }
   return plan;
 }
 

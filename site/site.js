@@ -1,0 +1,88 @@
+// Starts the page, mounts the unchanged agent runtime, and owns the two questions the visitor is asked:
+// which sites may be contacted, and whether to book.
+import { App, CONTACT, PARTNERS, allowSite, bookPlan, hear, pageCheck, propose, restore, setEvent } from "./app.js";
+import { el, longDate, setUp } from "./board.js";
+const $ = s => document.querySelector(s), host = id => new URL(PARTNERS[id].origin).host;
+const always = new Set(); // sites the visitor said not to ask about again, until the page is reloaded
+let engine = null, queue = Promise.resolve();
+// One question at a time. While an agent is working, its clock stops for the visitor.
+const askVisitor = (fn, composition) => (engine ? engine.askVisitor(fn, composition) : (queue = queue.then(fn, fn)));
+
+// One card for every site asked in the same step. Each has its own box, its address and the whole question.
+function askCard(asks) {
+  return new Promise(resolve => {
+    const n = asks.length, rows = asks.map(a => { const box = el("input", { type: "checkbox", checked: true }); return { a, box, row: el("label", {}, box, el("span", {}, el("b", { textContent: PARTNERS[a.id].label }), ` at ${host(a.id)}`, el("small", { textContent: a.text }))) }; });
+    const again = el("input", { type: "checkbox" }), title = el("h3", { textContent: n === 1 ? "Ask this site?" : `Ask these ${n} sites?`, tabIndex: -1 });
+    const card = el("div", { className: "ns-msg bot ask-card" }, title, ...rows.map(r => r.row), el("p", { textContent: "This page also reads each site's price list for your date. Nothing is booked." }), el("label", { className: "again" }, again, el("span", { textContent: "Don't ask me again for these sites in this visit" })));
+    card.setAttribute("role", "group"); card.setAttribute("aria-label", title.textContent);
+    const done = yes => {
+      card.dataset.done = "yes"; title.textContent = yes ? "You said yes to the ticked sites" : "You said no. Nothing was sent."; for (const i of card.querySelectorAll("button, input")) i.disabled = true;
+      if (!yes) for (const r of rows) r.box.checked = false;
+      const ok = rows.filter(r => r.box.checked).map(r => r.a.id); if (again.checked) ok.forEach(id => always.add(id));
+      ok.forEach(allowSite); resolve(asks.map(a => ok.includes(a.id))); $("#ns-input")?.focus();
+    };
+    card.append(el("div", { className: "buttons" }, el("button", { textContent: n === 1 ? "Ask it" : `Ask all ${n}`, onclick: () => done(true) }), el("button", { className: "quiet", textContent: "Don't ask", onclick: () => done(false) })));
+    for (const r of rows) r.box.onchange = () => { const k = rows.filter(x => x.box.checked).length; const b = card.querySelector("button"); b.disabled = !k; b.textContent = k === n ? (n === 1 ? "Ask it" : `Ask all ${n}`) : `Ask ${k}`; };
+    ($("#ns-msgs") ?? $("#ask-here")).append(card); card.scrollIntoView({ block: "nearest" });
+    if (document.activeElement === document.body || document.activeElement?.closest("#agent-app")) title.focus();
+  });
+}
+
+function bookDialog({ date, people, legs, total }) {
+  return new Promise(resolve => {
+    const title = el("h1", { id: "book-title", textContent: legs.length === 1 ? "Book this?" : `Book all ${legs.length}, or none?`, tabIndex: -1, autofocus: true });
+    const dialog = el("dialog", {}, el("form", { method: "dialog" }, title, el("p", { textContent: `${longDate(date)}, ${people} people` }),
+      el("ul", {}, ...legs.map(l => el("li", {}, el("span", {}, el("b", { textContent: l.item }), el("small", { textContent: `${l.label}, sent to ${new URL(l.origin).host}` })), el("b", { textContent: `$${l.price}` })))),
+      el("p", { className: "total", textContent: `Total $${total}` }),
+      el("p", { textContent: `Holdfast asks every site for a short hold first. It books only when all of them are holding, and undoes the rest if one says no.` }),
+      el("p", { className: "fine", textContent: `Demo booking. We send a made-up guest, not you: ${CONTACT.name}, ${CONTACT.email}. The booking record is deleted within 3 days.` }),
+      el("div", { className: "buttons" }, el("button", { value: "yes", textContent: legs.length === 1 ? "Book it" : `Book all ${legs.length}` }), el("button", { value: "no", className: "quiet", textContent: "Don't book" }))));
+    dialog.setAttribute("aria-labelledby", "book-title");
+    dialog.onclose = () => { const yes = dialog.returnValue === "yes"; dialog.remove(); resolve(yes); };
+    document.body.append(dialog); dialog.showModal();
+  });
+}
+App.confirm = bookDialog;
+
+setUp({
+  ask: ids => askVisitor(async () => {
+    const want = ids.filter(id => !always.has(id)); ids.filter(id => always.has(id)).forEach(allowSite);
+    if (want.length) await askCard(want.map(id => ({ id, text: App.event.date ? `Price list for ${longDate(App.event.date)}` : "Price list for your date, once you add one" })));
+  }),
+  book: args => askVisitor(async () => { try { if (await propose(args)) await bookPlan(args); } catch { /* the reasons are on the page */ } }),
+});
+const restored = restore();
+
+try {
+  const { boot } = await import("./runtime/index.js"), base = new URL("./", import.meta.url).href;
+  ({ engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: `${base}runtime/sandbox-worker.js` }));
+  window.holdfast = { engine }; // for the console and the tests
+
+  // The runtime asks about each site on its own. Questions that arrive together share one card.
+  const rule = engine.requestConsent.bind(engine); let batch = null;
+  engine.requestConsent = (info, composition) => {
+    const id = Object.keys(PARTNERS).find(k => host(k) === info.peerOrigin);
+    if (info.kind !== "network" || !id) return rule(info, composition);
+    if (always.has(id)) { allowSite(id); return Promise.resolve("allow"); }
+    if (!batch) { const mine = batch = { asks: [] }; mine.answer = new Promise(r => setTimeout(r, 30)).then(() => { batch = null; return askVisitor(() => askCard(mine.asks), composition); }); }
+    const b = batch, n = b.asks.push({ id, text: info.requestText }) - 1;
+    return b.answer.then(ok => (ok[n] ? "allow" : "decline"));
+  };
+  engine.onActionConfirm = items => {
+    if (items.length !== 1 || items[0].action !== "book_plan" || items[0].origin !== location.origin) throw new Error("Nothing ran. Only book_plan, on its own, can be confirmed here.");
+    return propose(items[0].arguments);
+  };
+  const run = engine.runTurn.bind(engine); engine.runTurn = (text, ...rest) => { hear(String(text)); return run(text, ...rest); };
+
+  const msgs = $("#ns-msgs"), first = msgs.querySelector(".ns-msg.bot"), needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
+  if (first && !needsKey) first.textContent = "Tell me the date, how many people, and what you need. I ask the three sites what they have, pick a plan that fits, and you decide whether to book it.";
+  $("#assistant-status").textContent = engine.mockLLM ? "Demo mode: scripted answers, no AI model. Add your own key under AI model settings to use a real one." : needsKey ? "Add your AI provider key under AI model settings to start." : "A real AI model is answering, using your key.";
+  $("#ns-input").placeholder ||= "Type a request…"; $("#ns-input").setAttribute("aria-label", "Your request");
+  // Under every answer, the page says what is really booked.
+  new MutationObserver(changes => {
+    for (const m of changes.flatMap(c => [...c.addedNodes])) if (m.matches?.(".ns-msg.bot:not(.ns-turn-status, .ns-consent, .ns-linker, .ask-card)")) m.after(el("p", { className: "page-check", textContent: pageCheck() }));
+    msgs.scrollTop = msgs.scrollHeight;
+  }).observe(msgs, { childList: true });
+} catch (e) { console.error("Assistant startup failed", e); $("#assistant-status").textContent = "The assistant could not load. You can still ask the sites and book from the plan."; }
+await Promise.race([restored, new Promise(r => setTimeout(r, 300))]);
+document.body.dataset.ready = "yes";

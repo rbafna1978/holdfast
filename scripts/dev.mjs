@@ -7,7 +7,7 @@ import { extname, join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
 import { makeHandler } from "../partners/handler.js";
 import { memoryStore } from "../kit/store-memory.js";
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 function serve(name, url, api) {
   const { port, hostname } = new URL(url), pub = `dist/${name}/public`, { headers: rules = [] } = JSON.parse(readFileSync(`dist/${name}/vercel.json`, "utf8")), log = [];
@@ -20,7 +20,7 @@ function serve(name, url, api) {
         res.writeHead(r.status, Object.fromEntries(r.headers)); if (r.body) for await (const c of r.body) res.write(c); return res.end();
       }
       const path = normalize(pathname.endsWith("/") ? `${pathname}index.html` : decodeURIComponent(pathname)), data = await readFile(join(pub, path));
-      const extra = rules.filter(r => r.source === "/(.*)" || r.source === path).flatMap(r => r.headers.map(h => [h.key, h.value]));
+      const extra = rules.filter(r => r.source === pathname || r.source === path).flatMap(r => r.headers.map(h => [h.key, h.value]));
       res.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream", "Cache-Control": "no-store", ...Object.fromEntries(extra) }); res.end(data);
     } catch (e) { if (!res.headersSent) res.writeHead(["ENOENT", "EISDIR"].includes(e.code) ? 404 : 500); res.end(); if (e.code !== "ENOENT") console.error(e); }
   });
