@@ -72,25 +72,50 @@ Holdfast page (site/)
 
 The spike's `scout` was dropped: the planner asks the partners itself, which saves a model call.
 
+## The agent is the main path, the board is the fallback
+
+The visitor types a request. The agents ask the sites, choose, and propose a plan. That is what the video and README show.
+
+- **Your event.** Code (not the model) reads the date, number of people and budget from the visitor's own message and shows them in a small editable form. Whatever it cannot read stays empty, and a missing date or number of people blocks booking. The model cannot fill or change this form.
+- **Options.** Once the visitor allows a site on the card, the page's code also reads that site's list for the date (`list_options`). The card says so. The board shows these real options.
+- **Board booking.** The visitor can pick options on the board and book them through the same checks and the same dialog. This is for models that ask the sites but cannot propose a plan (llama3.2:3b in the [model test](../../model-probe.md)).
+- **Status line.** Under every answer, code writes what is true, such as "Page check: nothing is booked." It is built from what the sites answered, never from the model's text.
+
+## Checks before the dialog
+
+`checkPlan` runs on every proposal, from the agent or the board. If anything fails the dialog does not open, nothing is sent, and the reason goes to the page and the model.
+
+| Check | Compared with |
+|---|---|
+| Date is a real date, not past, and the one the visitor asked for | Your event |
+| Capacity of every option is at least the number of people (25 for 60 is refused) | Your event and the site's own list |
+| Total is within the budget, if one was given | Your event and the site's own prices |
+| Site was allowed and has answered in this visit | The page's record |
+| Option exists at that site for that date, at that price | The site's own list |
+| Each site appears once | The proposal |
+
+The partner checks capacity, price and date again when it receives the hold.
+
 ## The contract
 
-Four MCP tools at `POST /mcp`. **`requestId` is a required UUID on every call.** The caller creates one per item per plan. A missing or malformed ID is an error and changes nothing.
+Five MCP tools at `POST /mcp`. **`requestId` is a required UUID on every booking call.** `list_options` books nothing, so it has none. The caller creates one per item per plan. A missing or malformed ID is an error and changes nothing.
 
 | Tool | Arguments | Effect |
 |---|---|---|
-| `hold_slot` | `requestId, sandbox, item, date, price, holdSeconds, demoFault?` | held, or refused with a reason |
+| `list_options` | `date, sandbox` | read only: `{ options: [{ item, detail, price, capacity, free }] }` |
+| `hold_slot` | `requestId, sandbox, item, date, price, people, holdSeconds?, demoFault?` | held, or refused with a reason |
 | `confirm_slot` | `requestId, contact` | held becomes booked |
 | `release_slot` | `requestId` | held or booked becomes released |
 | `slot_status` | `requestId` | read only |
 
-Each returns `{ requestId, state, expiresAt?, reference?, reason? }`. States: `held`, `booked`, `refused`, `released`, `expired`, `none`.
+The other four return `{ requestId, state, expiresAt?, reference?, reason? }`. States: `held`, `booked`, `refused`, `released`, `expired`, `none`.
 
 Rules a partner must follow:
 1. The same call with the same `requestId` any number of times has one effect and gives the same answer. (In the spike, one confirm reached the partner twice.)
-2. The same `requestId` with a different item, date or price is an error.
+2. The same `requestId` with a different item, date, price or number of people is an error.
 3. `refused`, `released` and `expired` are final. A late confirm cannot revive them.
 4. Releasing an ID the partner has never seen records it as `released`, so a hold that arrives late does nothing.
-5. The partner checks the item exists and the price is current. The model's numbers are never trusted.
+5. The partner checks that the item exists, the price is current, the date has not passed and the item holds that many people. The model's numbers are never trusted.
 6. Hold time is 10 to 600 seconds, 300 by default. The partner's clock decides expiry.
 7. IDs are remembered for at least 24 hours.
 
@@ -128,7 +153,7 @@ All partner questions sent in one model step share one card. A model that asks o
 ## Data
 
 - **Contact is demo only.** The dialog shows a fixed "Demo Guest, guest@example.com" with no input fields. Partners reject any address outside `@example.com`, and never store the contact.
-- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, state, expiry, reference, demo fault, times. No names, emails, keys or chat text.
+- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, number of people, state, expiry, reference, demo fault, times. No names, emails, keys or chat text.
 - **Cleanup:** rows older than 24 hours are deleted on every hold and by a daily Vercel cron. Hobby cron runs once a day, so the dialog says: "Demo booking. We send a made-up guest name, not yours. The booking record is deleted within 3 days."
 - **Sandbox:** each browser gets its own copy of the demo calendar, so judges do not take each other's slots. Two tabs in one browser do compete.
 - **Neon account:** Rishit signs up directly at neon.com. Stop if it asks for a card.
@@ -153,7 +178,8 @@ All partner questions sent in one model step share one card. A model that asks o
 | Coordinator against real local HTTP partners | Every row of the settle table, real dropped connections, resume after reload |
 | Browser (Chrome) | Click counts in both flows, refused consent, closed partner window, bad key, peer down, malformed manifest, reload mid-booking |
 | Official | `build_network --check`, `check_partner.mjs` per partner, `check_site.mjs` local and live |
-| Real model | Ollama: does it ask all sites in one step, and does it propose a valid plan |
+| Checks before the dialog | Every row of the check table, including 25 for 60 |
+| Real model | Ollama, and one hosted model on OpenRouter's free tier before deploying: does it ask all sites in one step, and does it propose a valid plan |
 
 ## Known limits (go in the README)
 
