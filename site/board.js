@@ -1,5 +1,5 @@
 // Draws the event form and the plan. Everything that came from a site is set as text, never as HTML.
-import { App, PARTNERS, bookPlan, cancelEverything, checkAgain, heldUntil, pageCheck, propose, setEvent, startOver, today } from "./app.js";
+import { fixed, App, PARTNERS, bookPlan, cancelEverything, checkAgain, heldUntil, pageCheck, propose, setEvent, startOver, today } from "./app.js";
 import { FAULTS } from "./config.js";
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const $ = s => document.querySelector(s);
@@ -36,27 +36,31 @@ function outcome() {
   if (OUTCOME[p.outcome]) return OUTCOME[p.outcome](p);
   if (App.elsewhere) return "This plan is open in another tab. Finish it there.";
   const quiet = p.legs.filter(l => l.state === "unknown").map(l => l.label).join(" and ");
+  if (p.undo && (App.running || !quiet)) return "One site said no or did not answer. Undoing the rest.";
+  if (p.undo) return `Cancelling. ${quiet} has not answered, so we cancel it as soon as it does.`;
   if (App.running || !quiet) return p.confirmSent ? "Every site is holding. Booking now." : "Asking every site for a hold. Nothing is booked yet.";
   return `We don't know yet. ${quiet} stopped answering, so we keep checking. If it did not book, the others are cancelled.${Date.now() > heldUntil(p) ? " Its hold time has passed. You can keep waiting or cancel everything." : ` Its hold ends at ${time(heldUntil(p))}.`}`;
 }
 
-let timer;
+const EARLIER = " That was the earlier plan.";
+let timer, shown;
 export function draw() {
   const { event, plan } = App, ids = Object.keys(PARTNERS), picks = ids.filter(id => App.picks[id]), focus = document.activeElement?.name && document.activeElement.type === "radio" ? document.activeElement.name : null;
-  for (const [k, v] of [["date", event.date], ["people", event.people], ["budget", event.budget]]) { const i = $(`#${k}`); if (document.activeElement !== i) i.value = v ?? ""; i.disabled = !!plan; }
+  for (const [k, v] of [["date", fixed() ? plan.date : event.date], ["people", fixed() ? plan.people : event.people], ["budget", Number.isFinite(event.budget) ? event.budget : undefined]]) { const i = $(`#${k}`); if (document.activeElement !== i) i.value = v ?? ""; i.disabled = fixed(); }
   $("#plan").dataset.outcome = plan ? (App.running ? "working" : plan.outcome) : "open";
   $("#stubs").replaceChildren(...ids.map(stub)); if (focus) $(`input[name="${focus}"]:checked`)?.focus();
   const total = plan ? plan.legs.reduce((n, l) => n + l.price, 0) : picks.reduce((n, id) => n + (App.sites[id]?.options?.find(o => o.item === App.picks[id])?.price ?? 0), 0);
   $("#total").textContent = total ? `Total $${total}` : "";
   const say = outcome(); if ($("#outcome").textContent !== say) $("#outcome").textContent = say;
-  $("#problems").replaceChildren(...App.problems.map(p => el("li", { textContent: p })));
+  if (shown !== App.problems) { shown = App.problems; $("#problems").replaceChildren(...shown.map(p => el("li", { textContent: p }))); } // redrawing would announce it again
   const missing = ids.filter(id => !App.sites[id]?.options);
   $("#ask").hidden = !!plan || !missing.length; $("#ask").textContent = `Ask ${missing.length === 1 ? PARTNERS[missing[0]].label : `${missing.length === 3 ? "all 3" : missing.length} sites`} myself`;
   $("#book").hidden = !!plan || !picks.length; $("#book").textContent = picks.length === 1 ? "Book it" : `Book all ${picks.length} or none`;
   const open = plan?.outcome === "unknown" && !App.running && !App.elsewhere && plan.legs.some(l => l.state === "unknown");
-  $("#again").hidden = !open; $("#cancel").hidden = !open || !(Date.now() > heldUntil(plan)); $("#over").hidden = !plan || plan.outcome === "unknown";
+  $("#again").hidden = !open; $("#cancel").hidden = !open || plan.undo || !(Date.now() > heldUntil(plan)); $("#over").hidden = !plan || plan.outcome === "unknown";
   clearTimeout(timer); if (open && Date.now() <= heldUntil(plan)) timer = setTimeout(draw, Math.min(heldUntil(plan) - Date.now() + 100, 60_000));
-  const line = [...document.querySelectorAll(".page-check")].at(-1); if (line) line.textContent = pageCheck();
+  const line = [...document.querySelectorAll(".page-check")].at(-1); if (line && (!line.dataset.plan || line.dataset.plan === plan?.id)) { line.textContent = pageCheck(); if (plan) line.dataset.plan = plan.id; }
+  else if (line && !line.textContent.endsWith(EARLIER)) line.textContent += EARLIER;
 }
 
 export function setUp({ ask, book }) {
@@ -66,7 +70,7 @@ export function setUp({ ask, book }) {
   $("#event").onsubmit = e => e.preventDefault();
   $("#ask").onclick = () => ask(Object.keys(PARTNERS).filter(id => !App.sites[id]?.options));
   $("#book").onclick = () => book({ date: App.event.date ?? "", items: Object.keys(PARTNERS).filter(id => App.picks[id]).map(id => ({ partner: id, item: App.picks[id], price: App.sites[id].options.find(o => o.item === App.picks[id]).price })) });
-  const press = (b, fn) => { b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; draw(); } }; };
+  const press = (b, fn) => { b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; draw(); (b.hidden ? $("#plan-title") : b).focus(); } }; };
   press($("#again"), checkAgain); press($("#cancel"), cancelEverything); $("#over").onclick = startOver;
   $("#fault").append(...Object.entries(FAULTS).map(([value, textContent]) => el("option", { value, textContent }))); $("#fault").onchange = e => { App.fault = e.target.value; };
   draw();

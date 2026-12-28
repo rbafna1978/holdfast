@@ -1,6 +1,6 @@
 // A booking site's side of the contract (contract.md): five MCP tools over stateless HTTP.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const LIMIT = { sandbox: 20, total: 5000 }, DAY = 86_400_000;
+const LIMIT = { sandbox: 20, total: 5000, people: 100_000 }, DAY = 86_400_000;
 
 const id = { type: "string", format: "uuid", description: "Made by the caller, one per item per plan. The same ID always means the same booking." };
 const date = { type: "string", description: "YYYY-MM-DD" }, sandbox = { type: "string", format: "uuid", description: "The visitor's own copy of the demo calendar." };
@@ -23,20 +23,20 @@ export function createPartner({ prefix, items, store, allowedOrigins, now = Date
   const run = {
     async list_options({ date, sandbox }) {
       need(isDate(date), "date must be YYYY-MM-DD"); need(UUID.test(sandbox), "sandbox must be a UUID");
-      const taken = await store.taken(sandbox, date, now());
+      const taken = await store.taken(sandbox.toLowerCase(), date, now());
       return { options: items.map(i => ({ item: i.item, detail: i.detail, price: i.price, capacity: i.capacity, free: !taken.includes(i.item) })) };
     },
     async hold_slot({ requestId, sandbox, item, date, price, people, holdSeconds = 300 }) {
       need(UUID.test(sandbox), "sandbox must be a UUID"); need(isText(item, 80), "item is required"); need(isDate(date), "date must be YYYY-MM-DD");
-      need(Number.isFinite(price), "price must be a number"); need(Number.isInteger(people) && people > 0, "people must be a whole number above 0"); need(Number.isFinite(holdSeconds), "holdSeconds must be a number");
-      const at = now(), want = { sandbox, item, date, price, people };
+      need(Number.isFinite(price), "price must be a number"); need(Number.isInteger(people) && people > 0 && people <= LIMIT.people, "people must be a whole number from 1 to 100000"); need(Number.isFinite(holdSeconds), "holdSeconds must be a number");
+      const at = now(), want = { sandbox: sandbox.toLowerCase(), item, date, price, people };
       let row = await store.get(requestId, at);
       if (!row) {
         await store.purge(at - DAY);
-        const used = await store.counts(sandbox);
+        const used = await store.counts(want.sandbox);
         if (used.sandbox >= LIMIT.sandbox || used.total >= LIMIT.total) return answer(requestId, { state: "refused", reason: "Demo limit reached" });
         const real = items.find(i => i.item === item);
-        const reason = !real ? "No such item" : date < new Date(at).toISOString().slice(0, 10) ? "Date has passed" : price !== real.price ? `The price is $${real.price}` : people > real.capacity ? `Holds up to ${real.capacity} people` : undefined;
+        const reason = !real ? "No such item" : date < new Date(at - DAY / 2).toISOString().slice(0, 10) ? "Date has passed" : price !== real.price ? `The price is $${real.price}` : people > real.capacity ? `Holds up to ${real.capacity} people` : undefined;
         row = await store.hold({ requestId, ...want, state: reason ? "refused" : "held", reason, expiresAt: at + Math.min(600, Math.max(10, holdSeconds)) * 1000 }, at);
       }
       // A release that came first left no details to compare.
@@ -48,7 +48,12 @@ export function createPartner({ prefix, items, store, allowedOrigins, now = Date
       // The contact is checked and dropped, never stored.
       return answer(requestId, await store.confirm(requestId, `${prefix}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`, now()));
     },
-    release_slot: async ({ requestId }) => answer(requestId, await store.release(requestId, now())),
+    async release_slot({ requestId }) {
+      const at = now(); await store.purge(at - DAY);
+      // Anyone can release an ID nobody has used, so those rows have their own limit and never block a hold.
+      if (!await store.get(requestId, at) && (await store.counts(null)).unused >= LIMIT.total) return answer(requestId, { state: "released" });
+      return answer(requestId, await store.release(requestId, at));
+    },
     slot_status: async ({ requestId }) => answer(requestId, await store.get(requestId, now())),
   };
 

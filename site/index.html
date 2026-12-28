@@ -13,14 +13,14 @@
   <h2 id="assistant-title">Say what you need</h2>
   <p id="assistant-status" role="status">Starting the assistant. If this message stays, it could not load, and you can still use the plan.</p>
   <div id="agent-app"><div data-ns-slot="header"></div><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div><div data-ns-slot="settings"></div></div>
-  <p class="fine">Your messages go to the AI provider you choose in the settings. Your key stays in this browser.</p>
+  <p class="fine">With your own key, messages go to the AI provider you choose, and the key stays in this browser. Don't type personal details.</p>
 </section>
 <section id="plan" aria-labelledby="plan-title" data-outcome="open">
-  <h2 id="plan-title">Your event</h2>
+  <h2 id="plan-title" tabindex="-1">Your event</h2>
   <form id="event">
     <label>Date <input id="date" type="date"></label>
     <label>People <input id="people" type="number" min="1" step="1" inputmode="numeric"></label>
-    <label>Budget in $ <input id="budget" type="number" min="1" inputmode="numeric" placeholder="Optional"></label>
+    <label>Budget in $ <input id="budget" type="number" min="0" inputmode="numeric" placeholder="Optional"></label>
   </form>
   <ol id="stubs"></ol>
   <p id="outcome" role="status"></p>

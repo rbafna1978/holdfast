@@ -58,7 +58,7 @@ async function holdfast() {
   cpSync("site/api/llm.js", `${out}/api/llm.js`); cpSync("kit/check-plan.js", `${out}/kit/check-plan.js`); json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" } });
   // The visitor may use any AI provider over https, so connect-src allows https. Scripts come only from this site.
   const csp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' ${PARTNERS.map(p => origins[p.id]).join(" ")}; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
-  json(`${out}/vercel.json`, { rewrites: [{ source: "/api/llm/chat/completions", destination: "/api/llm" }], headers: [...headers, { source: "/", headers: [{ key: "Content-Security-Policy", value: csp }] }] });
+  json(`${out}/vercel.json`, { rewrites: [{ source: "/api/llm/chat/completions", destination: "/api/llm" }], headers: [...headers, ...["/", "/index.html"].map(source => ({ source, headers: [{ key: "Content-Security-Policy", value: csp }] }))] });
 }
 await Promise.all([holdfast(), ...PARTNERS.map(partner)]);
 console.log(`Built site, ${PARTNERS.map(p => p.id).join(", ")} for ${target}.`);

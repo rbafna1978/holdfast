@@ -22,6 +22,20 @@ Question: do local models follow Holdfast's flow, and do they ask the three site
 - **qwen3:8b with thinking on runs out of time on this Mac.** The runtime gives each message 90 seconds. Turning thinking off (`reasoning_effort: "none"`, set by the probe) fixed it.
 - With the first instructions, qwen3:8b sent the date in words in 5 of its 9 rounds, was refused, and got it right on the second try.
 
+## Second run, on the real page
+
+Same day, same computer, same request, 10 rounds per model. This run used the finished page with its board, the three partner sites and the current instructions, which no longer contain an example made of real options. If the agent opened no booking dialog, the probe acted as a visitor who books from the board. Code: `scripts/probe.mjs`. Raw results: the two `.page.json` files in `docs/probe/`.
+
+| Model | Asked all 3 sites in the first step | Agent booked correctly | Booked from the board instead | Said "booked" when nothing was | Seconds until the agent finished |
+|---|---|---|---|---|---|
+| llama3.2:3b | 1 of 10 | 0 of 10 | 10 of 10 | 0 of 10 | 3 to 13 |
+| qwen3:8b, thinking off | 10 of 10 | 10 of 10 | not needed | 0 of 10 | 47 to 55 |
+
+- **llama3.2:3b still cannot do the flow.** It never opened a booking dialog. In 6 of 10 rounds it listed prices no site had given, because it had not asked them.
+- **The board does help a visitor on that model.** All 10 rounds ended with three correct bookings made by hand. In 9 of them the board also had to ask the sites, because the agent had not. That is the board working, not the model.
+- The "Page check" line was right in all 20 rounds.
+- The code review after this run changed the page (see the plan's rulings) but not the agents' instructions. The models were not run again after those changes.
+
 ## Limits of this test
 
-One request wording, two models, one computer, 10 rounds each. No hosted model was tested.
+One request wording, two models, one computer, 10 rounds per row. No hosted model was tested.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseEvent, checkPlan } from "../kit/check-plan.js";
+import { parseEvent, checkPlan, mergeEvent } from "../kit/check-plan.js";
 const today = "2026-12-28";
 const options = {
   hall: [{ item: "Main room", price: 240, capacity: 80, free: true }, { item: "Studio", price: 120, capacity: 25, free: true }],
@@ -60,3 +60,26 @@ test("what it cannot read stays empty rather than guessed", () => {
   assert.equal(p("60 people on 12 Feb or 13 Feb 2027").date, undefined); assert.equal(p("40 people, maybe 60 people").people, undefined);
 });
 test("hours and prices are not read as people", () => { assert.equal(p("a room for 3 hours on 12 Feb 2027").people, undefined); assert.equal(p("a room for $300").people, undefined); });
+
+test("a second number is never taken for the size of the party", () => {
+  for (const t of ["A room for 60 on 12 February 2027. 5 people are vegan.", "30 students and 30 members on 12 Feb 2027", "Tables for 2, 60 people"]) assert.equal(p(t).people, undefined, t);
+  assert.equal(p("A room for 60 people on 12 Feb 2027").people, 60);
+});
+test("a budget is read however it is worded", () => {
+  for (const t of ["budget is 500", "budget of 500", "budget: 500", "$500 max", "$500 budget", "less than $500", "within $500", "not more than 500 dollars", "our budget is $500.", "keep it under $500"]) assert.equal(p(t).budget, 500, t);
+  assert.equal(p("under $1,250.50").budget, 1250.5);
+});
+test("a budget it cannot read is flagged, and blocks booking until the visitor settles it", () => {
+  for (const t of ["$500 for food and $300 for the room", "budget is tight", "around $2k", "keep it under 500", "max 300 euros", "cost at most \u20ac400"]) assert.equal(p(t).budget, "unclear", t);
+  for (const t of ["60 people on 12 Feb 2027", "up to 60 people", "Room for under 60 guests"]) assert.equal(p(t).budget, undefined, t);
+  assert.deepEqual(check({ event: { ...event, budget: "unclear" } }), ["Add your budget to your event, or 0 for no limit."]); assert.deepEqual(check({ event: { ...event, budget: 0 } }), []);
+});
+test("words and ranges that only look like a date are not dates", () => {
+  for (const t of ["12-14 February 2027", "12 to 14 February", "12 and 13 Feb 2027", "February 12-14, 2027", "3 separate rooms", "2 decent mics", "we may 20 people", "1 marquee"]) assert.equal(p(t).date, undefined, t);
+  assert.equal(p("12 Feb. 2028").date, "2028-02-12"); assert.equal(p("Sept 3, 2027").date, "2027-09-03"); assert.equal(p("the 1st of May 2027").date, "2027-05-01");
+});
+test("a later message that contradicts the event blanks it instead of changing it", () => {
+  assert.deepEqual(mergeEvent({ date: "2027-02-12", people: 60 }, p("5 people are vegetarian")), { event: { date: "2027-02-12" }, clashes: ["You said 60 people before and 5 now. Set the number in your event."] });
+  assert.deepEqual(mergeEvent({ people: 60 }, p("60 people, 12 Feb 2027, under $900")), { event: { people: 60, date: "2027-02-12", budget: 900 }, clashes: [] });
+  assert.equal(mergeEvent({ date: "2027-02-12" }, p("or 13 February 2027")).event.date, undefined); assert.equal(mergeEvent({ budget: 500 }, p("budget is tight")).event.budget, "unclear");
+});

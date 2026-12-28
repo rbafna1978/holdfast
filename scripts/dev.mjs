@@ -20,7 +20,7 @@ function serve(name, url, api) {
         res.writeHead(r.status, Object.fromEntries(r.headers)); if (r.body) for await (const c of r.body) res.write(c); return res.end();
       }
       const path = normalize(pathname.endsWith("/") ? `${pathname}index.html` : decodeURIComponent(pathname)), data = await readFile(join(pub, path));
-      const extra = rules.filter(r => r.source === pathname || r.source === path).flatMap(r => r.headers.map(h => [h.key, h.value]));
+      const extra = rules.filter(r => r.source === pathname).flatMap(r => r.headers.map(h => [h.key, h.value]));
       res.writeHead(200, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream", "Cache-Control": "no-store", ...Object.fromEntries(extra) }); res.end(data);
     } catch (e) { if (!res.headersSent) res.writeHead(["ENOENT", "EISDIR"].includes(e.code) ? 404 : 500); res.end(); if (e.code !== "ENOENT") console.error(e); }
   });

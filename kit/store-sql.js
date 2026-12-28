@@ -43,10 +43,10 @@ export function sqlStore(sql, partner) {
       ]);
       return read(done.at(-1), now);
     },
-    async purge(before) { await sql`delete from bookings where partner = ${partner} and created_at < ${before}`; },
+    async purge(before) { await sql`delete from bookings where partner = ${partner} and (created_at < ${before} or (sandbox is null and created_at < ${before + 82_800_000}))`; }, // an unused ID is kept for an hour
     async counts(sandbox) {
-      const [r] = await sql`select count(*) filter (where sandbox = ${sandbox}) as mine, count(*) as total from bookings where partner = ${partner}`;
-      return { sandbox: Number(r.mine), total: Number(r.total) };
+      const [r] = await sql`select count(*) filter (where sandbox = ${sandbox}) as mine, count(sandbox) as total, count(*) filter (where sandbox is null) as unused from bookings where partner = ${partner}`;
+      return { sandbox: Number(r.mine), total: Number(r.total), unused: Number(r.unused) };
     },
     async taken(sandbox, date, now) {
       return (await sql`select item from bookings where partner = ${partner} and sandbox = ${sandbox} and date = ${date} and (state = 'booked' or (state = 'held' and expires_at > ${now}))`).map(r => r.item);

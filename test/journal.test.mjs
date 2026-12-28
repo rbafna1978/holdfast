@@ -57,9 +57,9 @@ test("the saved plan never holds the contact", async () => {
 });
 test("nothing to resume: finished, cleared, damaged or older than 24 hours", async () => {
   const s = storage(), j = journal(s); assert.equal(j.load(), null);
-  const plan = { id: "x", savedAt: Date.now(), outcome: "unknown", legs: [] };
+  const plan = { id: "x", createdAt: Date.now(), outcome: "unknown", legs: [] };
   s.setItem("holdfast-plan", "{"); assert.equal(j.load(), null); s.setItem("holdfast-plan", '"text"'); assert.equal(j.load(), null);
-  await j.save(plan); assert.equal(j.load().id, "x"); assert.equal(journal(s, () => Date.now() + 86_400_001).load(), null); j.clear(); assert.equal(j.load(), null);
+  await j.save(plan); assert.equal(j.load().id, "x"); assert.equal(journal(s, () => Date.now() + 86_400_001).load(), null); j.clear("x"); assert.equal(j.load(), null);
 });
 test("a second tab is told the plan is busy and sends nothing", async () => {
   const l = locks(); let ran = 0, free; const first = withPlanLock(l, () => new Promise(r => { free = r; }));
@@ -69,4 +69,12 @@ test("a second tab is told the plan is busy and sends nothing", async () => {
 test("a browser with full or blocked storage does not book", async () => {
   const t = await setup(), j = journal({ setItem() { throw new Error("QuotaExceeded"); }, getItem: () => null });
   await assert.rejects(bookAll(t.plan, { contact, save: j.save })); assert.deepEqual(t.sent("hold_slot"), [0, 0]);
+});
+
+test("clearing one plan never removes another tab's", async () => {
+  const j = journal(storage()); await j.save({ id: "theirs", createdAt: Date.now(), outcome: "unknown", legs: [] }); j.clear("mine"); assert.equal(j.load().id, "theirs"); j.clear("theirs"); assert.equal(j.load(), null);
+});
+test("a plan is forgotten 24 hours after it was made, however often it was saved", async () => {
+  const s = storage(), made = Date.now(); await journal(s, () => made + 80_000_000).save({ id: "x", createdAt: made, outcome: "unknown", legs: [] });
+  assert.equal(journal(s, () => made + 80_000_000).load().id, "x"); assert.equal(journal(s, () => made + 86_400_001).load(), null);
 });

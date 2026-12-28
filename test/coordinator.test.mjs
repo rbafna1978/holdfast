@@ -1,6 +1,6 @@
 import test, { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { newPlan, bookAll, recheck, watch } from "../kit/coordinator.js";
+import { newPlan, bookAll, recheck, resumePlan, watch } from "../kit/coordinator.js";
 import { startPartner } from "./helpers/partners.mjs";
 import { SAMPLE } from "./helpers/rig.mjs";
 const stops = []; after(() => stops.forEach(s => s()));
@@ -71,7 +71,22 @@ describe("booking three sites", { concurrency: true }, () => {
   test("cancel does nothing to a finished plan", async () => { const t = await setup(); await t.book(); await recheck(t.plan, { cancel: true }); assert.equal(t.plan.outcome, "booked"); assert.deepEqual(await t.truth(), ["booked", "booked", "booked"]); });
   test("a cancellation's reply is lost: it is read, not repeated", async () => {
     const t = await setup("lost-release_slot"); t.plan.legs[1].price = 1; await t.book();
-    assert.equal(t.plan.outcome, "none"); assert.equal(await t.sites[0].state(t.plan.legs[0].requestId), "released");
+    assert.equal(t.plan.outcome, "none"); assert.equal(await t.sites[0].state(t.plan.legs[0].requestId), "released"); assert.equal(t.sent("release_slot")[0], 1);
+  });
+  test("cancel while a site stays silent: one release, then only reads until it answers", async () => {
+    const t = await setup("", "", "down-after-confirm_slot"); await t.book(); let n = 0; const real = globalThis.fetch;
+    const fetchImpl = async (u, o) => { if (u === t.sites[2].mcpUrl && o.body.includes("release_slot")) n++; return real(u, o); };
+    const plan = t.plan; await resumePlan(plan, { fetchImpl, timeoutMs: 400, waits: [5] }); await recheck(plan, { cancel: true }); for (let i = 0; i < 4; i++) await recheck(plan);
+    assert.equal(n, 1); assert.equal(plan.outcome, "unknown"); t.sites[2].mend(); await recheck(plan); assert.equal(n, 2); assert.equal(plan.outcome, "none"); assert.deepEqual(await t.truth(), ["released", "released", "released"]);
+  });
+  test("a hold that arrives after it was given up on does not stay", async () => {
+    const t = await setup(), real = globalThis.fetch; let late;
+    const fetchImpl = async (u, o) => { if (u === t.sites[2].mcpUrl && o.body.includes("hold_slot")) { late = () => real(u, { ...o, signal: undefined }); throw new Error("timed out"); } return real(u, o); };
+    await t.book({ fetchImpl }); assert.equal(t.plan.outcome, "none"); await late(); assert.deepEqual(await t.truth(), ["released", "released", "released"]);
+  });
+  test("the plan cannot be saved before the confirms: none is sent and the holds are released", async () => {
+    const t = await setup(); let n = 0; await t.book({ save: async () => { if (n++) throw new Error("QuotaExceeded"); } });
+    assert.equal(t.plan.outcome, "none"); assert.deepEqual(t.sent("confirm_slot"), [0, 0, 0]); assert.deepEqual(await t.truth(), ["released", "released", "released"]);
   });
   test("the visitor's clock is an hour off: the site's clock decides", async () => {
     for (const ms of [3_600_000, -3_600_000]) { const t = await setup(); t.sites.forEach(s => s.advance(ms)); await t.book(); assert.equal(t.plan.outcome, "booked"); }

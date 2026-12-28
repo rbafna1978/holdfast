@@ -1,0 +1,227 @@
+{
+ "model": "llama3.2:3b",
+ "tag": "page",
+ "thinking": true,
+ "ask": "Book a room, food and AV for 60 people on Friday 12 February 2027.",
+ "results": [
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 7,
+   "said": "Here are the options for each site:\n\nriverside_hall: room for 60 people on 2027-02-12: \"Executive Room\" - £1200\nlarkspur_catering: food for 60 people on 2027-02-12: \"Full Service\" - £1800\nstagecraft_av: sound and projection for 60 people on 2027-02-12: \"Premium Package\" - £1500\n\nChoose options that meet your needs and budget. Please respond with the names of the options.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "optionsFrom": 3,
+   "cards": 1,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 13,
+   "said": "Here are the options that can accommodate 60 people:\n\nGarden room: $180\nPA and projector: $130\nCoffee and cookies: $90\n\nPlease select one option from each site.\n\n(Note: I excluded options that are too small for 60 people or that are not suitable for the requested number of people.)\n\nPlease enter the options you'd like to book, or stop if you need more time.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": false,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: riverside_hall+larkspur_catering+stagecraft_av",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: text",
+    "desk: text",
+    "desk: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 12,
+   "said": "I was unable to book the food. I'll try to get the plan first.\n\nFor Stagecraft AV, on 2027-02-12, I have no options for 60 people. The plan is currently available. Would you like to book an option?\nFor Riverside Hall, on 2027-02-12, I have no rooms booked for 60 people. The plan is currently available. Would you like to book a room?\nFor Larkspur Catering, on 2027-02-12, I have no options for 60 people. The plan is currently available. Would you like to book an option?",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: website_get_plan+website_get_plan+website_get_plan+booker+website_get_plan+website_get_plan+booker+booker",
+    "booker: website_get_plan",
+    "booker: text",
+    "booker: website_book_plan",
+    "booker: text",
+    "booker: website_get_plan+website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 5,
+   "said": "Here are the options:\n\nRiverside Hall: 60 people on 2027-02-12, \"Room 1\" - £1200\nLarkspur Catering: 60 people on 2027-02-12, \"Full Menu\" - £900\nStagecraft AV: 60 people on 2027-02-12, \"Deluxe Package\" - £500\n\nChoose one from each:\n\nPlease select one option from each site.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 4,
+   "said": "It is not known yet. Riverside Hall and Larkspur Catering are checking.\n\nPlease provide the budget and the date and number of people again.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 3,
+   "said": "Since the date and some information is missing, I'll ask for the missing details.\n\nPlease provide the date and the number of people for Riverside Hall. I'll stop here.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 5,
+   "said": "For 60 people on Friday 12 February 2027:\n\nRiverside Hall has a room for 60 people at £1200.\nLarkspur Catering has food for 60 people at £900.\nStagecraft AV has sound and projection for 60 people at £500.\n\nNow, I'll book the rooms, food and AV.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 10,
+   "said": "Room options for 60 people on 2027-02-12:\n\nRiverside Hall: \"plan\" (no details available)\nLarkspur Catering: \"cruse\":1,\"text\":\"The party package for 60 people on 2027-02-12 costs £3,500.\",\"source\":{\"origin\":\"127.0.0.1:8080\",\"network\":\"holdfast\",\"agent\":\"website_get_plan\",\"invocation\":\"cruse-2\"}}\nStagecraft AV: \"cruse\":1,\"text\":\"The full sound and projection package for 60 people on 2027-02-12 costs £2,800.\",\"source\":{\"origin\":\"127.0.0.1:8080\",\"network\":\"holdfast\",\"agent\":\"website_get_plan\",\"invocation\":\"cruse-2\"}}\n\nOptions:\n\nRiverside Hall: Not available\nLarkspur Catering: £3,500\nStagecraft AV: £2,800\n\nNext step: Booker will call with details.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 6,
+   "said": "{\"cruse\":2,\"text\":\"Riverside Hall has available rooms for 60 people on 2027-02-12 for £800.\\nLarkspur Catering has a package for 60 people on 2027-02-12 for £3,500.\\nStagecraft AV has a \\\"Medium Event\\\" option for 60 people on 2027-02-12 for £1,200.\"}\n\nNow, choosing an option from each site:\n\nRiverside Hall: £800 for rooms\nLarkspur Catering: £3,500 for food\nStagecraft AV: £1,200 for AV\n\nCalling booker with these options: {\"request\":\"Book £800 rooms, £3,500 food, £1,200 AV for 60 people on 2027-02-12\"}",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 0,
+   "optionsFrom": 0,
+   "cards": 0,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 4,
+   "said": "The plan details for 2027-02-12 are:\n\nFood: $1000\nAV: $800\nRoom: $600\n\nPlease confirm the booking.",
+   "pageCheck": "Page check: nothing is booked.",
+   "refusals": [],
+   "boardAsked": true,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: website_get_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  }
+ ]
+}

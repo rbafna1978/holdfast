@@ -49,8 +49,9 @@ test("an unknown fault name changes nothing; every listed fault has a label", as
 });
 test("purge deletes a 25-hour-old row and keeps a 23-hour-old one", async () => {
   const store = memoryStore(), now = Date.now(), [old, recent] = [crypto.randomUUID(), crypto.randomUUID()];
-  await store.release(old, now - 25 * HOUR); await store.release(recent, now - 23 * HOUR); await purgeOld(store, now);
-  assert.equal(await store.get(old, now), null); assert.equal((await store.get(recent, now)).state, "released");
+  const row = requestId => ({ requestId, sandbox: crypto.randomUUID(), item: room.item, date, price: room.price, people: 60, state: "held", expiresAt: 0 });
+  await store.hold(row(old), now - 25 * HOUR); await store.hold(row(recent), now - 23 * HOUR); await purgeOld(store, now);
+  assert.equal(await store.get(old, now), null); assert.equal((await store.get(recent, now)).state, "expired");
 });
 test("each partner has a room for 60, and the hall and food have a choice that is too small", () => {
   for (const id of IDS) { const s = JSON.parse(readFileSync(`partners/data/${id}.json`, "utf8")); assert.equal(s.id, id); assert.ok(s.options.some(o => o.capacity >= 60)); for (const o of s.options) assert.ok(o.item && o.detail && o.price > 0 && Number.isInteger(o.capacity)); }

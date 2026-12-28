@@ -23,7 +23,7 @@ The last four answer `{ requestId, state, expiresAt?, reference?, reason? }`. Th
 5. Releasing an ID you have never seen records it as `released`, so a hold that arrives afterwards does nothing.
 6. Check the item, price, date and capacity yourself. The caller may be passing on what a model wrote.
 7. Keep holds between 10 and 600 seconds. Your clock decides when one expires.
-8. Remember every `requestId` for at least 24 hours.
+8. Remember every `requestId` for at least 24 hours. One you have only seen in a release may be dropped after an hour.
 9. Answer an error only when nothing changed. If you do not know, answer HTTP 500 and the caller will read `slot_status`.
 
 `sandbox` and the `@example.com` contact rule belong to the demo. A real site would replace them with its own calendar and its own contact rules.

@@ -1,6 +1,6 @@
 // The page's state and rules. The board, the agents and the buttons all go through these functions.
 import { bookAll, newPlan, recheck, resumePlan, watch } from "./kit/coordinator.js";
-import { checkPlan, parseEvent } from "./kit/check-plan.js";
+import { checkPlan, mergeEvent, parseEvent } from "./kit/check-plan.js";
 import { partnerClient } from "./kit/client.js";
 import { journal, withPlanLock } from "./kit/journal.js";
 import { PARTNERS } from "./config.js";
@@ -13,12 +13,19 @@ export const App = { event: {}, sites: {}, picks: {}, plan: null, running: false
 const saved = () => journal(localStorage);
 const siteOf = id => (App.sites[id] ??= {});
 export const readable = text => Object.entries(PARTNERS).reduce((t, [id, p]) => t.replaceAll(id, p.label), text);
-function sandbox() { let id = localStorage.getItem("holdfast-sandbox"); if (!id) localStorage.setItem("holdfast-sandbox", id = crypto.randomUUID()); return id; }
+let own; // this browser's copy of the demo calendar
+function sandbox() { try { own ??= localStorage.getItem("holdfast-sandbox"); localStorage.setItem("holdfast-sandbox", own ??= crypto.randomUUID()); } catch { own ??= crypto.randomUUID(); } return own; }
 
 // The event comes from the visitor: read from their own message by code, or typed into the form. Never from the model.
-export const hear = text => setEvent(parseEvent(text, today()));
-export function setEvent(change) {
-  const before = App.event.date; Object.assign(App.event, change); App.problems = [];
+// While a plan is booked or not settled, the event is that plan's and stays put.
+export const fixed = () => !!App.plan && App.plan.outcome !== "none";
+export function hear(text) { if (fixed()) return; const { event, clashes } = mergeEvent(App.event, parseEvent(text, today())); replaceEvent(event, clashes); }
+export function setEvent(change) { if (!fixed()) replaceEvent({ ...App.event, ...change }); }
+function replaceEvent(event, problems = []) {
+  const before = App.event.date;
+  // A plan that booked nothing is done with once the event changes.
+  if (App.plan && JSON.stringify(event) !== JSON.stringify(App.event)) forget();
+  App.event = event; App.problems = problems;
   if (App.event.date !== before) { for (const s of Object.values(App.sites)) { delete s.options; delete s.failed; } App.picks = {}; }
   for (const id of Object.keys(PARTNERS)) if (siteOf(id).allowed) read(id);
   App.changed();
@@ -29,7 +36,8 @@ export function allowSite(id) { siteOf(id).allowed = true; read(id); }
 function read(id) {
   const { date } = App.event, s = siteOf(id); if (!date) return; // waits for a date
   s.allowed = false; s.failed = false;
-  s.reading = partnerClient(`${PARTNERS[id].origin}/mcp`).options({ date, sandbox: sandbox() }).then(r => {
+  const reading = s.reading = partnerClient(`${PARTNERS[id].origin}/mcp`).options({ date, sandbox: sandbox() }).then(r => {
+    if (s.reading !== reading) return; // a newer date was asked for since
     s.reading = null; if (App.event.date !== date) return;
     s.options = r.options; s.failed = !!r.lost; App.changed();
   });
@@ -44,43 +52,52 @@ async function problemsWith({ date, items }) {
   const options = Object.fromEntries(Object.entries(App.sites).filter(([, s]) => s.options).map(([id, s]) => [id, s.options]));
   return checkPlan({ event: App.event, date, items, options, today: today() }).map(readable);
 }
-let approved = null; // the exact proposal the visitor said yes to
+const approved = new Set(); // the exact proposals the visitor said yes to, each good for one booking
+const key = args => JSON.stringify([args, App.event.people]); // a change to the party size makes an earlier yes worthless
 // Resolves to true or false, as the visitor answers. Throws the reasons if the proposal fails a check.
 export async function propose(args) {
-  approved = null; App.problems = await problemsWith(args); App.changed();
+  App.problems = await problemsWith(args); App.changed();
   if (App.problems.length) throw new Error(`Nothing was booked and the visitor was not asked. ${App.problems.join(" ")}`);
-  const legs = args.items.map(i => ({ ...i, ...PARTNERS[i.partner] }));
+  const yes = key(args), legs = args.items.map(i => ({ ...i, ...PARTNERS[i.partner] }));
   if (!await App.confirm({ date: args.date, people: App.event.people, legs, total: legs.reduce((n, l) => n + l.price, 0) })) return false;
-  approved = JSON.stringify(args); return true;
+  approved.add(yes); return true;
 }
 
 export async function bookPlan(args) {
-  if (approved !== JSON.stringify(args)) return { ok: false, outcome: "none", reason: "The visitor has not confirmed this plan. Nothing was sent." };
-  approved = null;
+  if (!approved.delete(key(args))) return { ok: false, outcome: "none", reason: "The visitor has not confirmed this plan. Nothing was sent." };
+  // Two proposals may have been confirmed in a row, and only the first can be booked.
+  if (App.running || fixed()) return refuse("Another plan was booked first. Nothing was sent for this one.");
+  let earlier = null;
   const plan = newPlan({ sandbox: sandbox(), date: args.date, people: App.event.people, items: args.items.map(i => ({ ...i, label: PARTNERS[i.partner].label, mcpUrl: `${PARTNERS[i.partner].origin}/mcp${App.fault && i.partner === FAULTY ? `?fault=${App.fault}` : ""}` })) });
   App.running = true;
   try {
-    if (!await locked(() => { App.plan = plan; return bookAll(plan, { contact: CONTACT, onChange, save }); })) return refuse("Another Holdfast tab is still working on a plan. Nothing was sent.");
+    if (!await locked(() => {
+      // A tab that was closed mid-plan left its record behind. That plan is settled first, and this one is not started.
+      earlier = saved().load(); if (earlier?.outcome !== "unknown") earlier = null;
+      App.plan = earlier ?? plan; return earlier ? resumePlan(earlier, { onChange, save }) : bookAll(plan, { contact: CONTACT, onChange, save });
+    })) return refuse("Another Holdfast tab is still working on a plan. Nothing was sent.");
   } catch (e) { console.error(e); if (!plan.legs.some(l => l.state !== "waiting")) { App.plan = null; return refuse("Your browser would not save the plan, so nothing was sent. Allow storage for this page and try again."); } throw e; }
   finally { App.running = false; App.changed(); }
+  if (earlier) return refuse("An earlier plan was cut short, so the page is finishing or undoing that one first. Nothing was sent for the new one.");
   for (const l of plan.legs) if (l.reason === "Just taken") { const o = App.sites[l.partner]?.options?.find(o => o.item === l.item); if (o) o.free = false; }
   App.changed();
   return { ok: plan.outcome === "booked", outcome: plan.outcome, items: plan.legs.map(({ label, item, state, reason, reference }) => ({ site: label, item, state, reason, reference })) };
 }
-const refuse = reason => { App.problems = [reason]; return { ok: false, outcome: "none", reason }; };
+const refuse = reason => { App.problems = [reason]; App.changed(); return { ok: false, outcome: "none", reason }; };
 const save = plan => saved().save(plan);
 function onChange(plan) {
-  for (const l of plan.legs) if (l.expiresAt) l.heldUntil = Date.parse(l.expiresAt); // the coordinator drops expiresAt once a site goes silent
+  // The coordinator drops expiresAt once a site goes silent. No hold lasts over 10 minutes, whatever a site says.
+  for (const l of plan.legs) if (l.expiresAt) { l.heldUntil = Math.min(Date.parse(l.expiresAt) || Infinity, Date.now() + 600_000); delete l.expiresAt; }
   App.changed();
 }
 
 // Runs the first step under the one-tab lock and keeps the lock until the plan is settled. False if another tab has it.
-function locked(step) {
+function locked(step, options) {
   return new Promise((resolve, reject) => {
     withPlanLock(navigator.locks, async () => {
       try { await step(); } catch (e) { return reject(e); }
-      resolve(true); if (App.plan.outcome === "unknown") { await watch(App.plan); App.changed(); }
-    }).then(r => r === "busy" && resolve(false), reject);
+      resolve(true); if (App.plan?.outcome === "unknown") { await watch(App.plan); App.changed(); }
+    }, options).then(r => r === "busy" && resolve(false), reject);
   });
 }
 
@@ -89,21 +106,28 @@ export async function restore() {
   if (!plan) return;
   App.plan = plan; App.event = { date: plan.date, people: plan.people }; App.changed();
   if (plan.outcome !== "unknown") return;
-  App.elsewhere = !await locked(() => resumePlan(plan, { onChange, save })); App.changed();
+  const step = () => {
+    App.elsewhere = false; App.plan = saved().load() ?? App.plan; App.changed(); // the other tab may have got further
+    if (App.plan) return resumePlan(App.plan, { onChange, save });
+  };
+  if (await locked(step)) return;
+  App.elsewhere = true; App.changed();
+  locked(step, { wait: true }).then(() => App.changed(), console.error); // if that tab closes, this one takes over
 }
 // The tab that holds the lock saves as it goes, and this one follows along.
-addEventListener("storage", () => { if (!App.elsewhere) return; App.plan = saved().load(); App.elsewhere = App.plan?.outcome === "unknown"; App.changed(); });
+addEventListener("storage", () => { if (!App.elsewhere) return; App.plan = saved().load() ?? App.plan; App.changed(); });
 
 export const checkAgain = () => recheck(App.plan);
 export const cancelEverything = () => recheck(App.plan, { cancel: true });
-export function startOver() { saved().clear(); Object.assign(App, { plan: null, sites: {}, picks: {}, event: {}, problems: [] }); App.changed(); }
+function forget() { try { saved().clear(App.plan?.id); } catch { /* nothing was saved */ } App.plan = null; }
+export function startOver() { forget(); Object.assign(App, { sites: {}, picks: {}, event: {}, problems: [] }); App.changed(); }
 
 export const count = n => (n === 1 ? "the 1 item is" : n === 2 ? "both are" : `all ${n} are`);
 // When the holds of the sites that went silent run out.
 export const heldUntil = plan => Math.max(0, ...plan.legs.filter(l => l.state === "unknown").map(l => l.heldUntil ?? 0));
 // What is true right now, built from the sites' answers and never from what a model wrote.
 export function pageCheck() {
-  const p = App.plan; if (!p || p.outcome === "none") return "Page check: nothing is booked.";
+  const p = App.plan; if (!p || p.outcome === "none") return "Page check: nothing is booked in this plan.";
   if (p.outcome === "booked") return `Page check: ${count(p.legs.length)} booked.`;
   const quiet = p.legs.filter(l => l.state === "unknown").map(l => l.label);
   return App.running || !quiet.length ? "Page check: still working on it." : `Page check: not known yet. ${quiet.join(" and ")} has not answered.`;

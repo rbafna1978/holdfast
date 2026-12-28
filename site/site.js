@@ -22,6 +22,7 @@ function askCard(asks) {
       ok.forEach(allowSite); resolve(asks.map(a => ok.includes(a.id))); $("#ns-input")?.focus();
     };
     card.append(el("div", { className: "buttons" }, el("button", { textContent: n === 1 ? "Ask it" : `Ask all ${n}`, onclick: () => done(true) }), el("button", { className: "quiet", textContent: "Don't ask", onclick: () => done(false) })));
+    card.decline = () => done(false);
     for (const r of rows) r.box.onchange = () => { const k = rows.filter(x => x.box.checked).length; const b = card.querySelector("button"); b.disabled = !k; b.textContent = k === n ? (n === 1 ? "Ask it" : `Ask all ${n}`) : `Ask ${k}`; };
     ($("#ns-msgs") ?? $("#ask-here")).append(card); card.scrollIntoView({ block: "nearest" });
     if (document.activeElement === document.body || document.activeElement?.closest("#agent-app")) title.focus();
@@ -72,15 +73,18 @@ try {
     if (items.length !== 1 || items[0].action !== "book_plan" || items[0].origin !== location.origin) throw new Error("Nothing ran. Only book_plan, on its own, can be confirmed here.");
     return propose(items[0].arguments);
   };
-  const run = engine.runTurn.bind(engine); engine.runTurn = (text, ...rest) => { hear(String(text)); return run(text, ...rest); };
+  // The visitor's own words set the event. A chat button's words were written by the model, so they do not.
+  const run = engine.runTurn.bind(engine); engine.runTurn = (text, options) => { if (!options?.interaction) hear(String(text)); return run(text, options); };
+  const stream = engine.streamTurn.bind(engine); engine.streamTurn = (...args) => { const s = stream(...args), { steer } = s; s.steer = text => { const ok = steer(text); if (ok) hear(String(text)); return ok; }; return s; };
 
   const msgs = $("#ns-msgs"), first = msgs.querySelector(".ns-msg.bot"), needsKey = !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
   if (first && !needsKey) first.textContent = "Tell me the date, how many people, and what you need. I ask the three sites what they have, pick a plan that fits, and you decide whether to book it.";
-  $("#assistant-status").textContent = engine.mockLLM ? "Demo mode: scripted answers, no AI model. Add your own key under AI model settings to use a real one." : needsKey ? "Add your AI provider key under AI model settings to start." : "A real AI model is answering, using your key.";
+  $("#assistant-status").textContent = engine.mockLLM ? "Demo mode: scripted answers, no AI model. Messages go to Holdfast's own server, which keeps nothing. Add your own key under AI model settings to use a real one." : needsKey ? "Add your AI provider key under AI model settings to start." : "A real AI model is answering, using your key.";
   $("#ns-input").placeholder ||= "Type a request…"; $("#ns-input").setAttribute("aria-label", "Your request");
   // Under every answer, the page says what is really booked.
   new MutationObserver(changes => {
-    for (const m of changes.flatMap(c => [...c.addedNodes])) if (m.matches?.(".ns-msg.bot:not(.ns-turn-status, .ns-consent, .ns-linker, .ask-card)")) m.after(el("p", { className: "page-check", textContent: pageCheck() }));
+    for (const m of changes.flatMap(c => [...c.addedNodes])) if (m.matches?.(".ns-msg.bot:not(.ns-turn-status, .ns-consent, .ns-linker, .ask-card)")) { const line = el("p", { className: "page-check", textContent: pageCheck() }); if (App.plan) line.dataset.plan = App.plan.id; m.after(line); }
+    for (const n of changes.flatMap(c => [...c.removedNodes])) if (n.matches?.(".ask-card:not([data-done])")) n.decline(); // New chat was pressed
     msgs.scrollTop = msgs.scrollHeight;
   }).observe(msgs, { childList: true });
 } catch (e) { console.error("Assistant startup failed", e); $("#assistant-status").textContent = "The assistant could not load. You can still ask the sites and book from the plan."; }

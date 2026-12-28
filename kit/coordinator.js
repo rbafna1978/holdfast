@@ -11,7 +11,7 @@ async function alone(plan, fn) { busy.add(plan); try { return await fn(); } fina
 
 export function newPlan({ sandbox, date, people, items }) {
   const legs = items.map(({ partner, label, mcpUrl, item, price }) => ({ partner, label, mcpUrl, item, price, requestId: crypto.randomUUID(), state: "waiting" }));
-  return { id: crypto.randomUUID(), sandbox, date, people, legs, started: false, confirmSent: false, undo: false, outcome: "unknown" };
+  return { id: crypto.randomUUID(), createdAt: Date.now(), sandbox, date, people, legs, started: false, confirmSent: false, undo: false, outcome: "unknown" };
 }
 
 function set(plan, leg, r) {
@@ -36,9 +36,12 @@ export async function bookAll(plan, { contact, holdLeg, ...settings }) {
     await save(plan); // the requestIds are on record before anything is sent
     await each(plan.legs, async l => set(plan, l, holdLeg ? await holdLeg(l) : await write(plan, l, "hold", { sandbox, item: l.item, date, price: l.price, people })));
     if (!plan.undo && plan.legs.every(l => l.state === "held")) {
-      plan.confirmSent = true; await save(plan);
-      await each(plan.legs, async l => set(plan, l, await write(plan, l, "confirm", { contact })));
-    } else plan.undo = true;
+      plan.confirmSent = true;
+      // A confirm that is not on record could not be followed up after a reload, so without the record none is sent.
+      try { await save(plan); } catch { plan.confirmSent = false; }
+    }
+    if (plan.confirmSent) await each(plan.legs, async l => set(plan, l, await write(plan, l, "confirm", { contact })));
+    else plan.undo = true;
     return settle(plan);
   });
 }
@@ -64,21 +67,27 @@ export async function watch(plan, { everyMs = 5000, maxMs = 30_000, signal } = {
   return plan;
 }
 
+// Settling goes on even if the browser stops saving: the sites matter more than the record.
+const keep = plan => kit(plan).save(plan).catch(e => console.error("Could not save the plan", e));
+
 async function settle(plan) {
   const { legs } = plan;
   // One site that is certainly not booked makes "all" impossible, so the rest is undone. A silent site
   // proves nothing, even after its hold time: it may have booked before it went silent.
   if (legs.some(l => OVER.includes(l.state) || (plan.confirmSent && l.state === "held"))) plan.undo = true;
   if (plan.undo) {
-    await kit(plan).save(plan);
-    await each(legs.filter(l => ["held", "booked", "unknown"].includes(l.state)), async l => {
+    await keep(plan);
+    // "none" is released too: that blocks a hold which is still on its way. A release whose reply was lost
+    // is only read after that, until the site says it is still held or booked.
+    await each(legs.filter(l => ["held", "booked"].includes(l.state) || (["unknown", "none"].includes(l.state) && !l.releaseSent)), async l => {
+      l.releaseSent = true;
       const r = await write(plan, l, "release");
       // With no confirm ever sent, an unanswered hold can only expire.
       set(plan, l, r.state === "unknown" && !plan.confirmSent ? { state: "expiring", reason: "No answer. The unpaid hold expires by itself." } : r);
     });
   }
   plan.outcome = legs.every(l => l.state === "booked") ? "booked" : legs.every(l => l.state === "expiring" || OVER.includes(l.state)) ? "none" : "unknown";
-  await kit(plan).save(plan); kit(plan).onChange(plan);
+  await keep(plan); kit(plan).onChange(plan);
   return plan;
 }
 
