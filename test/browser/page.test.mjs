@@ -107,7 +107,9 @@ describe("the page", { concurrency: AT_ONCE }, () => {
   it("a tab closed in the middle of booking: an idle tab finds that plan before it books its own", { script: model() }, async v => {
     const w = await visit({ context: v.ctx, script: model({ plan: { ...GOOD, date: "2027-02-13" } }) }); let confirms = 0; // w is open and idle
     await v.page.route("**/mcp", async r => { if (r.request().postDataJSON()?.params?.name !== "confirm_slot") return r.continue(); if (++confirms === 1) return r.continue(); /* the others never leave the tab */ });
-    await v.say(ASK); await v.consent(); await v.confirm(); await v.page.waitForTimeout(600); await v.page.close(); assert.equal((await v.truth()).filter(s => s === "booked").length, 1);
+    await v.say(ASK); await v.consent(); await v.confirm(); const booked = async () => (await v.truth()).filter(s => s === "booked").length;
+    for (let i = 0; i < 100 && !(confirms === 3 && await booked()); i++) await v.page.waitForTimeout(100); // however slow the machine is
+    await v.page.close(); assert.equal(await booked(), 1);
     await w.say(ASK.replace("Friday 12", "Saturday 13")); await w.consent(); await w.confirm(); await w.outcome("none"); assert.equal(w.writes("hold_slot").length, 0); assert.deepEqual(await v.truth(), ["released", "released", "released"]); assert.match(await w.text("#problems"), /earlier plan/);
   });
   it("Plan another event: the finished plan is never denied, and its date is not mixed up", { script: model() }, async v => {
