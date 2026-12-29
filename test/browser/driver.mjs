@@ -46,7 +46,10 @@ export async function visit({ script, fault, context, path = "/" } = {}) {
     window: async label => { const [p] = await Promise.all([page.waitForEvent("popup"), v.click(page.getByRole("button", { name: `Open ${label}` }))]); return p; },
     hold: async label => { const w = await v.window(label); await v.click(w.getByRole("button", { name: "Hold it", exact: true })); },
     settled: () => page.waitForFunction(n => document.querySelectorAll(".page-check").length >= n && !document.querySelector("#ns-input").placeholder.startsWith("Add"), v.turns),
-    outcome: name => page.locator(`#plan[data-outcome="${name}"]`).waitFor(),
+    outcome: name => page.locator(`#plan[data-outcome="${name}"]`).waitFor().catch(async e => { // say what the page showed instead
+      const seen = await page.evaluate(() => ({ outcome: document.querySelector("#plan").dataset.outcome, board: document.querySelector("#plan").innerText, problems: document.querySelector("#problems").innerText, dialog: !!document.querySelector("dialog[open]"), chat: document.querySelector("#ns-input").closest("section, main, body").innerText.slice(-600), saved: Object.entries(localStorage).filter(([k]) => /plan/.test(k)) }));
+      throw new Error(`${e.message}\n${JSON.stringify({ ...seen, sent: v.sent.filter(s => s.args?.requestId).map(s => `${s.site} ${s.op}`), errors: v.errors }, null, 1)}`);
+    }),
     text: s => page.locator(s).innerText(),
     // What each site itself says about every requestId this visit held.
     truth: () => Promise.all(v.writes("hold_slot").map(async h => JSON.parse((await (await fetch(`${ORIGINS[h.site]}/mcp`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "slot_status", arguments: { requestId: h.args.requestId } } }) })).json()).result.content[0].text).state)),
