@@ -34,7 +34,19 @@ Same day, same computer, same request, 10 rounds per model. This run used the fi
 - **llama3.2:3b still cannot do the flow.** It never opened a booking dialog. In 6 of 10 rounds it listed prices no site had given, because it had not asked them.
 - **The board does help a visitor on that model.** All 10 rounds ended with three correct bookings made by hand. In 9 of them the board also had to ask the sites, because the agent had not. That is the board working, not the model.
 - The "Page check" line was right in all 20 rounds.
-- The code review after this run changed the page (see the plan's rulings) but not the agents' instructions. The models were not run again after those changes.
+- The code review after this run changed the page (see the plan's rulings) but not the agents' instructions. qwen3:8b was run again on Dec 29, below. llama3.2:3b was not.
+
+## Third run: qwen3:8b on the page after the review and the redesign, Dec 29, 2026
+
+Same computer and request, 10 rounds, page at commit `74d252c`. Raw results: `docs/probe/qwen3-8b.after-review.json`.
+
+| Model | Asked all 3 sites in the first step | Agent booked correctly | Booked from the board instead | Said "booked" when nothing was | Seconds until the agent finished |
+|---|---|---|---|---|---|
+| qwen3:8b, thinking off | 10 of 10 | 9 of 10 | 1 of 1 | 1 of 10 | 43 to 53 |
+
+- **In round 9 the model claimed a booking it never tried to make.** The booking agent read the plan and stopped without calling `book_plan`, so no dialog opened and no site was asked to hold anything. The front agent then said "Your event has been booked successfully".
+- The page's own line under that answer said "Page check: nothing is booked in this plan." The visitor then booked all three from the board.
+- The agents' instructions are the same in both page runs, so together they give 19 of 20.
 
 ## A free hosted model, Dec 29, 2026
 
@@ -52,4 +64,4 @@ The same page and request, with `nvidia/nemotron-3-ultra-550b-a55b:free` through
 
 ## Limits of this test
 
-One request wording, two models, one computer, 10 rounds per row. The hosted model finished only 3 rounds.
+One request wording, two local models on one computer, 10 rounds per row. Nemotron 3 Ultra has finished only 3 rounds so far. More are planned from Dec 30 to Jan 6.

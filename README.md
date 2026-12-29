@@ -31,8 +31,10 @@ The agents need a model that is good at calling tools. We gave each model the sa
 | Model | Where it ran | Booked correctly |
 |---|---|---|
 | llama3.2:3b | laptop | 0 of 10 |
-| qwen3:8b, thinking off | laptop | 10 of 10 |
+| qwen3:8b, thinking off | laptop | 10 of 10 on Dec 28, 9 of 10 on Dec 29 after the page changed |
 | Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3. OpenRouter's free limit cut off 3 more rounds before they finished |
+
+**A model can say "booked" when nothing is.** qwen3:8b did so in 1 of those 20 rounds: it never tried to book, then told the visitor it had. That is why the page adds its own "Page check" line under every answer, written by code from what the sites said. In that round it read "nothing is booked in this plan".
 
 **The 3B model can't do this job.** It never got as far as the booking dialog, and in 6 of 10 rounds it made up prices. A visitor on a model like that can still book by hand from the plan on the right, which doesn't use the model.
 
