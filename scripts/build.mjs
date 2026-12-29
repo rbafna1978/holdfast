@@ -34,8 +34,8 @@ async function partner(site) {
   const out = `dist/${site.id}`, pub = `${out}/public`; rmSync(out, { recursive: true, force: true }); mkdirSync(`${pub}/bridge`, { recursive: true });
   const fill = { ...site, caller: origins.site, options: site.options.map(o => `<li><b>${html(o.item)}</b><span>${html(o.detail)}. Up to ${o.capacity} people.</span><b>$${o.price}</b></li>`).join("\n") };
   writeFileSync(`${pub}/index.html`, read("partners/template/index.html").replace(/\{\{(\w+)\}\}/g, (_, k) => (k === "options" ? fill[k] : html(fill[k]))));
-  cpSync("partners/template/styles.css", `${pub}/styles.css`); cpSync("partners/template/bridge-actions.js", `${pub}/bridge/bridge-actions.js`);
-  writeFileSync(`${pub}/site.js`, `export const SITE = ${JSON.stringify({ label: site.label })}, CALLER = ${JSON.stringify(origins.site)};\n`);
+  cpSync("partners/template/styles.css", `${pub}/styles.css`); for (const f of ["bridge-actions.js", "hold-window.js"]) cpSync(`partners/template/${f}`, `${pub}/bridge/${f}`);
+  writeFileSync(`${pub}/site.js`, `export const SITE = ${JSON.stringify({ label: site.label, color: site.color })}, CALLER = ${JSON.stringify(origins.site)};\n`);
   const headers = await agentSite(out, { name: site.id, label: site.label, description: `${site.label} offers ${site.offers}. This desk says what is on offer for a date and what it costs.`, queries: ["What do you have for 60 people on 2027-02-12?"], module: "./bridge/bridge-actions.js", actions: ["check_options"], color: site.color,
     agents: [{ name: `${site.id}_desk`, function: { description: `The desk of ${site.label}, which offers ${site.offers}.`, parameters: request }, instructions: instructions(site), tools: ["website_check_options"] }] });
   cpSync("partners/api", `${out}/api`, { recursive: true }); cpSync("partners/store.js", `${out}/store.js`);
@@ -47,7 +47,7 @@ async function partner(site) {
 }
 async function holdfast() {
   const out = "dist/site", pub = `${out}/public`, url = p => `${origins[p.id]}/${p.id}`; rmSync(out, { recursive: true, force: true }); mkdirSync(pub, { recursive: true });
-  for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "site.js", "site-actions.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
+  for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "site.js", "site-actions.js", "window-flow.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
   for (const f of ["coordinator.js", "check-plan.js", "client.js", "journal.js"]) cpSync(`kit/${f}`, `${pub}/kit/${f}`);
   writeFileSync(`${pub}/config.js`, `export const PARTNERS = ${JSON.stringify(Object.fromEntries(PARTNERS.map(p => [p.id, { label: p.label, offers: p.offers, origin: origins[p.id] }])))};\nexport const FAULTS = ${JSON.stringify(FAULTS)};\n`);
   const headers = await agentSite(out, { name: "holdfast", label: "Holdfast", description: "Holdfast books a room, food and AV from three sites: all of it, or none of it.", peers: PARTNERS.map(p => origins[p.id]), labels: Object.fromEntries(PARTNERS.map(p => [url(p), p.label])), module: "./site-actions.js", actions: ["get_plan", "book_plan"],

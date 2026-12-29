@@ -2,6 +2,12 @@
 const STATES = ["held", "booked", "refused", "released", "expired", "none"];
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : undefined);
 
+// What a site may say about a booking. Anything else counts as no answer.
+export function bookingAnswer(a, requestId) {
+  if (!a || a.requestId !== requestId || !STATES.includes(a.state)) return { lost: true };
+  return { state: a.state, reason: text(a.reason, 120), reference: text(a.reference, 40), expiresAt: text(a.expiresAt, 40) };
+}
+
 export function partnerClient(mcpUrl, { timeoutMs = 4000, fetchImpl = fetch } = {}) {
   async function call(name, args) {
     try {
@@ -13,11 +19,7 @@ export function partnerClient(mcpUrl, { timeoutMs = 4000, fetchImpl = fetch } = 
       return r.ok ? JSON.parse((await r.json()).result.content[0].text) : null;
     } catch { return null; } // sent, but with no usable answer
   }
-  const booking = name => async args => {
-    const a = await call(name, args);
-    if (!a || a.requestId !== args.requestId || !STATES.includes(a.state)) return { lost: true };
-    return { state: a.state, reason: text(a.reason, 120), reference: text(a.reference, 40), expiresAt: text(a.expiresAt, 40) };
-  };
+  const booking = name => async args => bookingAnswer(await call(name, args), args.requestId);
   return {
     hold: booking("hold_slot"), confirm: booking("confirm_slot"), release: booking("release_slot"), status: booking("slot_status"),
     async options(args) {

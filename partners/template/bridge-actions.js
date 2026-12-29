@@ -1,6 +1,9 @@
-// What this site shares with Holdfast's agents: one read. Booking goes through /mcp, after Holdfast's visitor confirms.
+// What this site shares with Holdfast's agents: one read. Booking goes through /mcp, after Holdfast's visitor confirms,
+// on Holdfast's page or in this site's own window.
 import { SITE, CALLER } from "../site.js";
+import { holdWindow } from "./hold-window.js";
 export function registerActions(actions) {
+  actions.register(holdWindow);
   actions.register({
     name: "check_options", description: `Read what ${SITE.label} offers on a date: names, prices and the most people each one serves. Changes nothing.`,
     effect: "read", availability: "bridge", callerOrigins: [CALLER],

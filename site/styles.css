@@ -49,6 +49,11 @@ fieldset input { margin: 5px 0 0; accent-color: var(--ink); }
 #problems { margin: 12px 0 0; padding: 12px 16px 12px 32px; background: #fbe4e1; color: #7d1a14; border-radius: 6px; }
 #problems:empty { display: none; }
 .demo { margin-top: 18px; }
+#confirm-on { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 18px; font-size: 14px; color: var(--soft); }
+#confirm-on legend { float: left; padding: 0; margin-right: 18px; }
+#confirm-on label { display: flex; align-items: center; gap: 6px; padding: 0; }
+#confirm-on input { margin: 0; }
+#confirm-on label:has(:disabled) { cursor: default; }
 
 dialog { width: min(520px, calc(100vw - 32px)); padding: 28px; border: 0; border-radius: 10px; color: var(--text); background: var(--paper); }
 dialog:modal { overscroll-behavior: contain; }

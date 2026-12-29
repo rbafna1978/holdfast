@@ -1,6 +1,6 @@
 // Starts the page, mounts the unchanged agent runtime, and owns the two questions the visitor is asked:
 // which sites may be contacted, and whether to book.
-import { App, CONTACT, PARTNERS, allowSite, bookPlan, hear, pageCheck, propose, restore, setEvent } from "./app.js";
+import { App, CONTACT, PARTNERS, allowSite, bookPlan, hear, pageCheck, propose, proposeForAgent, restore, setEvent } from "./app.js";
 import { el, longDate, setUp } from "./board.js";
 const $ = s => document.querySelector(s), host = id => new URL(PARTNERS[id].origin).host;
 const always = new Set(); // sites the visitor said not to ask about again, until the page is reloaded
@@ -35,7 +35,7 @@ function bookDialog({ date, people, legs, total }) {
     const dialog = el("dialog", {}, el("form", { method: "dialog" }, title, el("p", { textContent: `${longDate(date)}, ${people} people` }),
       el("ul", {}, ...legs.map(l => el("li", {}, el("span", {}, el("b", { textContent: l.item }), el("small", { textContent: `${l.label}, sent to ${new URL(l.origin).host}` })), el("b", { textContent: `$${l.price}` })))),
       el("p", { className: "total", textContent: `Total $${total}` }),
-      el("p", { textContent: `Holdfast asks every site for a short hold first. It books only when all of them are holding, and undoes the rest if one says no.` }),
+      el("p", { textContent: App.confirmOn === "window" ? "Next, each site opens its own window, where you confirm its hold. Holdfast books only when all of them are holding, and undoes the rest if one says no." : "Holdfast asks every site for a short hold first. It books only when all of them are holding, and undoes the rest if one says no." }),
       el("p", { className: "fine", textContent: `Demo booking. We send a made-up guest, not you: ${CONTACT.name}, ${CONTACT.email}. The booking record is deleted within 3 days.` }),
       el("div", { className: "buttons" }, el("button", { value: "yes", textContent: legs.length === 1 ? "Book it" : `Book all ${legs.length}` }), el("button", { value: "no", className: "quiet", textContent: "Don't book" }))));
     dialog.setAttribute("aria-labelledby", "book-title");
@@ -71,7 +71,7 @@ try {
   };
   engine.onActionConfirm = items => {
     if (items.length !== 1 || items[0].action !== "book_plan" || items[0].origin !== location.origin) throw new Error("Nothing ran. Only book_plan, on its own, can be confirmed here.");
-    return propose(items[0].arguments);
+    return proposeForAgent(items[0].arguments);
   };
   // The visitor's own words set the event. A chat button's words were written by the model, so they do not.
   const run = engine.runTurn.bind(engine); engine.runTurn = (text, options) => { if (!options?.interaction) hear(String(text)); return run(text, options); };

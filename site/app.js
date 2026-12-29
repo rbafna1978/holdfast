@@ -4,12 +4,15 @@ import { checkPlan, mergeEvent, parseEvent } from "./kit/check-plan.js";
 import { partnerClient } from "./kit/client.js";
 import { journal, withPlanLock } from "./kit/journal.js";
 import { PARTNERS } from "./config.js";
+import { windowHolds } from "./window-flow.js";
 export { PARTNERS };
 export const CONTACT = { name: "Demo Guest", email: "guest@example.com" }; // the only contact this demo ever sends
 export const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD where the visitor is
+// Where the visitor confirms each hold: on this "page", or in each site's own "window". ?confirm= overrides it.
+const DEFAULT_CONFIRM = "page";
 const FAULTY = "stagecraft_av"; // the site the "Break something" menu acts on
 
-export const App = { event: {}, sites: {}, picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", changed: () => {}, confirm: async () => false };
+export const App = { event: {}, sites: {}, picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", confirmOn: { page: "page", window: "window" }[new URLSearchParams(location.search).get("confirm")] ?? DEFAULT_CONFIRM, changed: () => {}, confirm: async () => false };
 const saved = () => journal(localStorage);
 const siteOf = id => (App.sites[id] ??= {});
 export const readable = text => Object.entries(PARTNERS).reduce((t, [id, p]) => t.replaceAll(id, p.label), text);
@@ -56,6 +59,7 @@ const approved = new Set(); // the exact proposals the visitor said yes to, each
 const key = args => JSON.stringify([args, App.event.people]); // a change to the party size makes an earlier yes worthless
 // Resolves to true or false, as the visitor answers. Throws the reasons if the proposal fails a check.
 export async function propose(args) {
+  ahead = null;
   App.problems = await problemsWith(args); App.changed();
   if (App.problems.length) throw new Error(`Nothing was booked and the visitor was not asked. ${App.problems.join(" ")}`);
   const yes = key(args), legs = args.items.map(i => ({ ...i, ...PARTNERS[i.partner] }));
@@ -63,7 +67,16 @@ export async function propose(args) {
   approved.add(yes); return true;
 }
 
+// For the agents. With partner windows the booking runs here, while the message's 90-second clock is stopped for
+// the visitor. The book_plan action that follows then only reports what happened.
+let ahead = null;
+export async function proposeForAgent(args) {
+  if (!await propose(args)) return false;
+  if (App.confirmOn === "window") ahead = { args: JSON.stringify(args), result: await bookPlan(args) };
+  return true;
+}
 export async function bookPlan(args) {
+  if (ahead?.args === JSON.stringify(args)) { const { result } = ahead; ahead = null; return result; }
   if (!approved.delete(key(args))) return { ok: false, outcome: "none", reason: "The visitor has not confirmed this plan. Nothing was sent." };
   // Two proposals may have been confirmed in a row, and only the first can be booked.
   if (App.running || fixed()) return refuse("Another plan was booked first. Nothing was sent for this one.");
@@ -74,7 +87,7 @@ export async function bookPlan(args) {
     if (!await locked(() => {
       // A tab that was closed mid-plan left its record behind. That plan is settled first, and this one is not started.
       earlier = saved().load(); if (earlier?.outcome !== "unknown") earlier = null;
-      App.plan = earlier ?? plan; return earlier ? resumePlan(earlier, { onChange, save }) : bookAll(plan, { contact: CONTACT, onChange, save });
+      App.plan = earlier ?? plan; App.changed(); return earlier ? resumePlan(earlier, { onChange, save }) : bookAll(plan, { contact: CONTACT, onChange, save, ...(App.confirmOn === "window" && { holdLeg: windowHolds(plan) }) });
     })) return refuse("Another Holdfast tab is still working on a plan. Nothing was sent.");
   } catch (e) { console.error(e); if (!plan.legs.some(l => l.state !== "waiting")) { App.plan = null; return refuse("Your browser would not save the plan, so nothing was sent. Allow storage for this page and try again."); } throw e; }
   finally { App.running = false; App.changed(); }

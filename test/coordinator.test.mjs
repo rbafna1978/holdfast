@@ -84,6 +84,11 @@ describe("booking three sites", { concurrency: true }, () => {
     const fetchImpl = async (u, o) => { if (u === t.sites[2].mcpUrl && o.body.includes("hold_slot")) { late = () => real(u, { ...o, signal: undefined }); throw new Error("timed out"); } return real(u, o); };
     await t.book({ fetchImpl }); assert.equal(t.plan.outcome, "none"); await late(); assert.deepEqual(await t.truth(), ["released", "released", "released"]);
   });
+  test("a hold confirmed elsewhere whose answer is lost: the site is asked, and the hold counts", async () => {
+    const t = await setup(), { partnerClient } = await import("../kit/client.js"), p = t.plan;
+    const holdLeg = async l => { const r = await partnerClient(l.mcpUrl).hold({ requestId: l.requestId, sandbox: p.sandbox, item: l.item, date: p.date, price: l.price, people: p.people }); return l === p.legs[1] ? { lost: true } : r; };
+    await t.book({ holdLeg }); assert.equal(p.outcome, "booked"); assert.deepEqual(t.sent("hold_slot"), [1, 1, 1]);
+  });
   test("the plan cannot be saved before the confirms: none is sent and the holds are released", async () => {
     const t = await setup(); let n = 0; await t.book({ save: async () => { if (n++) throw new Error("QuotaExceeded"); } });
     assert.equal(t.plan.outcome, "none"); assert.deepEqual(t.sent("confirm_slot"), [0, 0, 0]); assert.deepEqual(await t.truth(), ["released", "released", "released"]);

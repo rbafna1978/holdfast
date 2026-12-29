@@ -19,9 +19,9 @@ function set(plan, leg, r) {
   kit(plan).onChange(plan);
 }
 // Sends a write once. If the answer is lost, it reads the state instead of sending again.
-async function write(plan, leg, op, args) {
+async function write(plan, leg, op, args, send) {
   const { waits, timeoutMs, fetchImpl } = kit(plan), client = partnerClient(leg.mcpUrl, { timeoutMs, fetchImpl });
-  let r = await client[op]({ requestId: leg.requestId, ...args });
+  let r = await (send ? send(leg) : client[op]({ requestId: leg.requestId, ...args }));
   for (const ms of waits) { if (!r.lost) break; await pause(ms); r = await client.status({ requestId: leg.requestId }); }
   return r.lost ? { state: "unknown" } : r;
 }
@@ -34,7 +34,7 @@ export async function bookAll(plan, { contact, holdLeg, ...settings }) {
   return alone(plan, async () => {
     const { sandbox, date, people } = plan, { save } = kit(plan);
     await save(plan); // the requestIds are on record before anything is sent
-    await each(plan.legs, async l => set(plan, l, holdLeg ? await holdLeg(l) : await write(plan, l, "hold", { sandbox, item: l.item, date, price: l.price, people })));
+    await each(plan.legs, async l => set(plan, l, await write(plan, l, "hold", { sandbox, item: l.item, date, price: l.price, people }, holdLeg)));
     if (!plan.undo && plan.legs.every(l => l.state === "held")) {
       plan.confirmSent = true;
       // A confirm that is not on record could not be followed up after a reload, so without the record none is sent.

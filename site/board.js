@@ -38,7 +38,7 @@ function outcome() {
   const quiet = p.legs.filter(l => l.state === "unknown").map(l => l.label).join(" and ");
   if (p.undo && (App.running || !quiet)) return "One site said no or did not answer. Undoing the rest.";
   if (p.undo) return `Cancelling. ${quiet} has not answered, so we cancel it as soon as it does.`;
-  if (App.running || !quiet) return p.confirmSent ? "Every site is holding. Booking now." : "Asking every site for a hold. Nothing is booked yet.";
+  if (App.running || !quiet) return p.confirmSent ? "Every site is holding. Booking now." : App.confirmOn === "window" ? "Open each site's window from the chat and confirm its hold there. Nothing is booked yet." : "Asking every site for a hold. Nothing is booked yet.";
   return `We don't know yet. ${quiet} stopped answering, so we keep checking. If it did not book, the others are cancelled.${Date.now() > heldUntil(p) ? " Its hold time has passed. You can keep waiting or cancel everything." : ` Its hold ends at ${time(heldUntil(p))}.`}`;
 }
 
@@ -47,6 +47,7 @@ let timer, shown;
 export function draw() {
   const { event, plan } = App, ids = Object.keys(PARTNERS), picks = ids.filter(id => App.picks[id]), focus = document.activeElement?.name && document.activeElement.type === "radio" ? document.activeElement.name : null;
   for (const [k, v] of [["date", fixed() ? plan.date : event.date], ["people", fixed() ? plan.people : event.people], ["budget", Number.isFinite(event.budget) ? event.budget : undefined]]) { const i = $(`#${k}`); if (document.activeElement !== i) i.value = v ?? ""; i.disabled = fixed(); }
+  for (const r of document.querySelectorAll("[name=confirm-on]")) { r.checked = r.value === App.confirmOn; r.disabled = App.running; }
   $("#plan").dataset.outcome = plan ? (App.running ? "working" : plan.outcome) : "open";
   $("#stubs").replaceChildren(...ids.map(stub)); if (focus) $(`input[name="${focus}"]:checked`)?.focus();
   const total = plan ? plan.legs.reduce((n, l) => n + l.price, 0) : picks.reduce((n, id) => n + (App.sites[id]?.options?.find(o => o.item === App.picks[id])?.price ?? 0), 0);
@@ -67,6 +68,7 @@ export function setUp({ ask, book }) {
   App.changed = draw; $("#date").min = today();
   $("#date").onchange = e => setEvent({ date: e.target.value || undefined });
   for (const k of ["people", "budget"]) $(`#${k}`).onchange = e => setEvent({ [k]: e.target.value === "" ? undefined : Number(e.target.value) });
+  for (const r of document.querySelectorAll("[name=confirm-on]")) r.onchange = () => { App.confirmOn = r.value; };
   $("#event").onsubmit = e => e.preventDefault();
   $("#ask").onclick = () => ask(Object.keys(PARTNERS).filter(id => !App.sites[id]?.options));
   $("#book").onclick = () => book({ date: App.event.date ?? "", items: Object.keys(PARTNERS).filter(id => App.picks[id]).map(id => ({ partner: id, item: App.picks[id], price: App.sites[id].options.find(o => o.item === App.picks[id]).price })) });

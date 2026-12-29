@@ -19,24 +19,28 @@ export const model = ({ plan = GOOD, ask = SITES, answer = "Done." } = {}) => me
 };
 const sse = r => [{ choices: [{ delta: r.calls ? { tool_calls: r.calls.map((f, index) => ({ index, id: `c${index}${Math.random()}`, type: "function", function: f })) } : { content: r.text } }] }, { choices: [{ delta: {}, finish_reason: r.calls ? "tool_calls" : "stop" }] }].map(d => `data: ${JSON.stringify({ model: "test", ...d })}\n\n`).join("") + "data: [DONE]\n\n";
 
-export async function visit({ script, fault, context } = {}) {
+export async function visit({ script, fault, context, path = "/" } = {}) {
   const ctx = context ?? await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage(); page.setDefaultTimeout(5000);
   const v = { ctx, page, turns: 0, n: { cards: 0, dialogs: 0, windows: 0, clicks: 0 }, llm: [], sent: [], errors: [] };
-  page.on("popup", () => v.n.windows++); page.on("pageerror", e => v.errors.push(e.message));
-  page.on("request", r => {
+  page.on("pageerror", e => v.errors.push(e.message));
+  const listen = (p, by) => p.on("request", r => {
     const url = new URL(r.url()), site = SITES.find(s => ORIGINS[s] === url.origin);
     if (url.pathname.endsWith("/chat/completions")) v.llm.push(r.postData() ?? "");
     if (!site || r.method() !== "POST" && r.method() !== "GET") return;
-    const params = r.method() === "POST" ? JSON.parse(r.postData()).params : null; v.sent.push({ site, op: params?.name ?? "file", args: params?.arguments, path: url.pathname });
+    const params = r.method() === "POST" ? JSON.parse(r.postData()).params : null; v.sent.push({ site, by, op: params?.name ?? "file", args: params?.arguments, path: url.pathname });
   });
+  listen(page, "page"); page.on("popup", p => { v.n.windows++; p.setDefaultTimeout(5000); listen(p, "window"); });
   if (script) await page.route("**/api/llm/chat/completions", r => r.fulfill({ contentType: "text/event-stream", body: sse(script(r.request().postDataJSON().messages)) }));
   Object.assign(v, {
     writes: op => v.sent.filter(s => s.op === op), click: async l => { v.n.clicks++; await l.click(); },
-    open: async (path = "/") => { await page.goto(`${ORIGINS.site}${path}`); await page.waitForFunction(() => document.body.dataset.ready === "yes"); if (fault) await page.selectOption("#fault", fault); },
+    open: async () => { await page.goto(`${ORIGINS.site}${path}`); await page.waitForFunction(() => document.body.dataset.ready === "yes"); if (fault) await page.selectOption("#fault", fault); },
     say: async text => { v.turns++; await page.fill("#ns-input", text); await page.press("#ns-input", "Enter"); },
     consent: async (yes = true) => { const c = page.locator(".ask-card:not([data-done])"); await c.waitFor(); v.n.cards++; await v.click(c.getByRole("button", { name: yes ? /^Ask/ : "Don't ask" })); },
     dialog: async () => { const d = page.locator("dialog[open]"); await d.waitFor(); v.n.dialogs++; return d; },
     confirm: async (yes = true) => v.click((await v.dialog()).getByRole("button", { name: yes ? /^Book/ : "Don't book" })),
+    // Presses the page's own "Open <site>" and returns that site's window, ready to answer.
+    window: async label => { const [p] = await Promise.all([page.waitForEvent("popup"), v.click(page.getByRole("button", { name: `Open ${label}` }))]); return p; },
+    hold: async label => { const w = await v.window(label); await v.click(w.getByRole("button", { name: "Hold it", exact: true })); },
     settled: () => page.waitForFunction(n => document.querySelectorAll(".page-check").length >= n && !document.querySelector("#ns-input").placeholder.startsWith("Add"), v.turns),
     outcome: name => page.locator(`#plan[data-outcome="${name}"]`).waitFor(),
     text: s => page.locator(s).innerText(),

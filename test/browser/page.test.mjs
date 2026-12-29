@@ -2,6 +2,7 @@ import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { start } from "../../scripts/dev.mjs";
 import { ASK, DATE, GOOD, SITES, launch, model, quit, visit } from "./driver.mjs";
+import "./window-flow.mjs";
 let servers;
 before(async () => { [servers] = await Promise.all([start(), launch()]); });
 after(async () => { await quit(); await Promise.all(Object.values(servers).map(s => s.close())); });
@@ -67,7 +68,7 @@ describe("the page", { concurrency: 8 }, () => {
   });
   it("a model cannot change the event form; the visitor can", { script: model({ plan: { ...GOOD, date: "2027-03-01" } }) }, async v => {
     await v.say(ASK); await v.consent(); await v.settled(); assert.deepEqual([await v.page.inputValue("#date"), await v.page.inputValue("#people")], [DATE, "60"]);
-    await v.page.fill("#date", "2027-03-01"); assert.equal(await v.page.getByRole("radio").count(), 0); // prices for another date are gone
+    await v.page.fill("#date", "2027-03-01"); assert.equal(await v.page.locator("#stubs input[type=radio]").count(), 0); // prices for another date are gone
   });
   it("no date or number of people: the page asks for them and nothing opens", { script: model() }, async v => {
     await v.say("Book the works"); await v.consent(); await v.settled(); assert.match(await v.text("#problems"), /Add a real date.*Add the number of people/s); none(v);

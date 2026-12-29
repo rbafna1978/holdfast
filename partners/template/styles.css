@@ -12,3 +12,11 @@ li { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-top
 li span { grid-column: 1; color: #555; }
 li b:last-of-type { grid-column: 2; grid-row: 1; }
 a { color: var(--brand); }
+
+/* Holdfast's visitor confirms a hold in a small window on this site. */
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+button { font: inherit; font-weight: 600; padding: 10px 20px; border: 2px solid var(--brand); border-radius: 6px; background: var(--brand); color: #fff; cursor: pointer; }
+button.quiet { background: #fff; color: var(--brand); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+h2:focus { outline: none; }
