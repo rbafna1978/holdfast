@@ -1,0 +1,39 @@
+name: CI
+on: { push: {}, pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  unit:
+    name: Unit and contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - &checkout { uses: actions/checkout@v7, with: { persist-credentials: false } }
+      - &node { uses: actions/setup-node@v7, with: { node-version: 24, cache: npm } }
+      - &install { run: npm ci }
+      # The Neon tests skip here: CI has no database secret. The same tests run on Postgres in memory.
+      - run: npm run build && node --test --test-timeout=60000 'test/*.test.mjs'
+  browser:
+    name: The page and its failures in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - run: npm run build && node --test --test-timeout=60000 'test/browser/*.test.mjs'
+  official:
+    name: Official checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - *install
+      - name: build_network, check_partner and the partner contract
+        run: npm run check
+      - name: Fetch the spec repo at the version we built against
+        uses: actions/checkout@v7
+        with: { repository: cognizant-ai-labs/agentic-web, ref: a5efcf59148eebb7f37a97874532f9f6d03637df, path: .spec, persist-credentials: false }
+      - name: Stage 1 check, in both confirm modes
+        run: scripts/stage1.sh .spec

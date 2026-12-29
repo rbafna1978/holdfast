@@ -12,7 +12,7 @@ export const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 const DEFAULT_CONFIRM = "page";
 const FAULTY = "stagecraft_av"; // the site the "Break something" menu acts on
 
-export const App = { event: {}, sites: {}, picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", confirmOn: { page: "page", window: "window" }[new URLSearchParams(location.search).get("confirm")] ?? DEFAULT_CONFIRM, changed: () => {}, confirm: async () => false };
+export const App = { event: {}, sites: {}, blocked: new Set(), picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", confirmOn: { page: "page", window: "window" }[new URLSearchParams(location.search).get("confirm")] ?? DEFAULT_CONFIRM, changed: () => {}, confirm: async () => false };
 // The two-visitor demo: ?visitor=2 shares this browser's demo calendar but keeps its own plan, like another person would.
 export const VISITOR = new URLSearchParams(location.search).get("visitor") === "2" ? 2 : 1;
 const PLAN = VISITOR === 2 ? "holdfast-plan-2" : "holdfast-plan", saved = () => journal(localStorage, Date.now, PLAN);
@@ -39,7 +39,10 @@ function replaceEvent(event, problems = []) {
 }
 
 // Called once per site the visitor allowed on the card. It reads that site's list for the event's date, once.
-export function allowSite(id) { siteOf(id).allowed = true; read(id); }
+export function allowSite(id) { if (App.blocked.has(id)) return; siteOf(id).allowed = true; read(id); }
+// The published manifest decides which sites this page may contact, for its own booking calls as for the agents.
+export function blockSite(id) { App.blocked.add(id); App.changed(); }
+export function agentFiles(id, ok) { siteOf(id).agentDown = !ok; App.changed(); }
 function read(id) {
   const { date } = App.event, s = siteOf(id); if (!date) return; // waits for a date
   s.allowed = false; s.failed = false;

@@ -22,6 +22,12 @@ Both end the same way: everything is booked, or the holds are released. To open 
 - **Limits.** Each site accepts 20 new requests a day per calendar and 60 an hour per network address. People behind one shared network share the 60. Confirming or undoing a hold you already have is never limited.
 - **What is stored.** Each site keeps the booking, a random calendar ID and a keyed hash of your network address, not the address itself. It deletes them within 3 days.
 
+## Tests
+
+`npm test` runs everything. Without a database address, the Neon tests are skipped and the same tests run on Postgres in memory. The browser tests need Chrome. They cover each fault in the page's demo menu and broken setups: a partner that is down, broken manifest or network files, a partner the manifest does not allow, a refused card and a rejected key.
+
+`npm run check` runs the reference build check, `check_partner` and our own contract check. `scripts/stage1.sh <spec repo folder>` runs the official Stage 1 check in both confirm modes. GitHub Actions runs all of these on every push.
+
 ## Measured results
 
 ### Which AI models can run it
@@ -34,7 +40,7 @@ The agents need a model that is good at calling tools. We gave each model the sa
 | qwen3:8b, thinking off | laptop | 10 of 10 on Dec 28, 9 of 10 on Dec 29 after the page changed |
 | Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3. OpenRouter's free limit cut off 3 more rounds before they finished |
 
-**A model can say "booked" when nothing is.** qwen3:8b did so in 1 of those 20 rounds: it never tried to book, then told the visitor it had. That is why the page adds its own "Page check" line under every answer, written by code from what the sites said. In that round it read "nothing is booked in this plan".
+**A model can say "booked" when nothing is.** qwen3:8b did so in 1 of those 20 rounds: it never tried to book, then told the visitor it had. That is why the page adds its own "Page check" line under every answer, written by code from what the sites said. In that round it read "nothing is booked in this plan". The line now turns red when an answer claims a booking and the page knows there is none: "the agent said this is booked, but nothing is booked in this plan." It spots the claim by its English wording, so an unusual phrasing can be missed. The plain line is still there then, and it is still true.
 
 **The 3B model can't do this job.** It never got as far as the booking dialog, and in 6 of 10 rounds it made up prices. A visitor on a model like that can still book by hand from the plan on the right, which doesn't use the model.
 

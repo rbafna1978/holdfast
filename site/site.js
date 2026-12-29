@@ -1,6 +1,6 @@
 // Starts the page, mounts the unchanged agent runtime, and owns the two questions the visitor is asked:
 // which sites may be contacted, and whether to book.
-import { App, CONTACT, PARTNERS, allowSite, bookPlan, hear, propose, proposeForAgent, restore, setEvent } from "./app.js";
+import { App, CONTACT, PARTNERS, agentFiles, allowSite, blockSite, bookPlan, hear, propose, proposeForAgent, restore, setEvent } from "./app.js";
 import { checkLine, el, longDate, setUp } from "./board.js";
 import { claimsBooking } from "./claims.js";
 const $ = s => document.querySelector(s), host = id => new URL(PARTNERS[id].origin).host;
@@ -60,11 +60,17 @@ try {
   ({ engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: `${base}runtime/sandbox-worker.js` }));
   window.holdfast = { engine }; // for the console and the tests
 
+  const siteAt = h => Object.keys(PARTNERS).find(k => host(k) === h), may = (engine.top.manifest.allowed_peers ?? []).map(o => new URL(o).origin);
+  for (const [id, p] of Object.entries(PARTNERS)) if (!may.includes(new URL(p.origin).origin)) blockSite(id);
+  // The runtime tells only the model when a site's agent files are broken. The board tells the visitor.
+  engine.trace.addEventListener("event", ({ detail: e }) => { const id = e.kind === "remote_fetch" && e.phase === "end" && siteAt(e.peerOrigin); if (id) agentFiles(id, e.status !== "error"); });
+
   // The runtime asks about each site on its own. Questions that arrive together share one card.
   const rule = engine.requestConsent.bind(engine); let batch = null;
   engine.requestConsent = (info, composition) => {
-    const id = Object.keys(PARTNERS).find(k => host(k) === info.peerOrigin);
+    const id = siteAt(info.peerOrigin);
     if (info.kind !== "network" || !id) return rule(info, composition);
+    if (App.blocked.has(id)) return Promise.resolve("decline");
     if (always.has(id)) { allowSite(id); return Promise.resolve("allow"); }
     if (!batch) { const mine = batch = { asks: [] }; mine.answer = new Promise(r => setTimeout(r, 30)).then(() => { batch = null; return askVisitor(() => askCard(mine.asks), composition); }); }
     const b = batch, n = b.asks.push({ id, text: info.requestText }) - 1;

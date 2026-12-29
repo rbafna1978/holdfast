@@ -1,4 +1,5 @@
 // Opens the built page in Chrome and plays the visitor. Each visit is its own browser profile.
+import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 const ORIGINS = JSON.parse(readFileSync("origins.json", "utf8")).local;
@@ -50,3 +51,5 @@ export async function visit({ script, fault, context, path = "/" } = {}) {
   });
   await v.open(); return v;
 }
+// Nothing was written at any site.
+export const none = v => { for (const op of ["hold_slot", "confirm_slot", "release_slot"]) assert.equal(v.writes(op).length, 0, op); };

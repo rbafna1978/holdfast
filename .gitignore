@@ -7,3 +7,4 @@ spike/out/
 spike/shots/
 .DS_Store
 .claude/
+.spec/

@@ -16,6 +16,7 @@ function stub(id) {
     if (leg.reference || leg.reason) li.append(el("p", { className: "note", textContent: leg.reference ? `Reference ${leg.reference}` : leg.reason }));
     return li;
   }
+  if (App.blocked.has(id)) { li.append(el("p", { textContent: "Holdfast is not set up to contact this site, so nothing is sent to it." })); return li; }
   if (!s.options) { li.append(el("p", { textContent: s.reading ? "Reading their list" : s.failed ? "No answer. Ask again in a moment." : `Offers ${offers}. Not asked yet.` })); return li; }
   const group = el("fieldset", {}, el("legend", { className: "sr", textContent: `Choose from ${label}` }));
   for (const o of [...s.options, null]) {
@@ -24,6 +25,7 @@ function stub(id) {
     const note = o && [o.detail, o.free ? "" : "Not free that day", small ? `Up to ${o.capacity}, too small for ${App.event.people}` : `Up to ${o.capacity} people`].filter(Boolean).join(". ");
     group.append(el("label", {}, input, el("span", {}, o ? o.item : "Nothing from here", ...(o ? [el("small", { textContent: note })] : [])), ...(o ? [el("b", { textContent: `$${o.price}` })] : [])));
   }
+  if (s.agentDown) li.append(el("p", { className: "fine", textContent: "This site's agent files could not be read. You can still choose from its price list." }));
   li.append(group); return li;
 }
 
@@ -72,7 +74,7 @@ export function draw() {
   $("#total").textContent = plan?.outcome === "none" && !App.running ? "Nothing to pay" : total ? `Total $${total}` : "";
   const say = outcome(); if ($("#outcome").textContent !== say) $("#outcome").textContent = say;
   if (shown !== App.problems) { shown = App.problems; $("#problems").replaceChildren(...shown.map(p => el("li", { textContent: p }))); } // redrawing would announce it again
-  const missing = ids.filter(id => !App.sites[id]?.options);
+  const missing = ids.filter(id => !App.sites[id]?.options && !App.blocked.has(id));
   $("#ask").hidden = !!plan || !missing.length; $("#ask").textContent = `Ask ${missing.length === 1 ? PARTNERS[missing[0]].label : `${missing.length === 3 ? "all 3" : missing.length} sites`} myself`;
   $("#book").hidden = !!plan || !picks.length; $("#book").textContent = picks.length === 1 ? "Book it" : `Book all ${picks.length} or none`;
   const open = plan?.outcome === "unknown" && !App.running && !App.elsewhere && plan.legs.some(l => l.state === "unknown");
@@ -88,7 +90,7 @@ export function setUp({ ask, book }) {
   for (const k of ["people", "budget"]) $(`#${k}`).onchange = e => setEvent({ [k]: e.target.value === "" ? undefined : Number(e.target.value) });
   for (const r of document.querySelectorAll("[name=confirm-on]")) r.onchange = () => { App.confirmOn = r.value; };
   $("#event").onsubmit = e => e.preventDefault();
-  $("#ask").onclick = () => ask(Object.keys(PARTNERS).filter(id => !App.sites[id]?.options));
+  $("#ask").onclick = () => ask(Object.keys(PARTNERS).filter(id => !App.sites[id]?.options && !App.blocked.has(id)));
   $("#book").onclick = () => book({ date: App.event.date ?? "", items: Object.keys(PARTNERS).filter(id => App.picks[id]).map(id => ({ partner: id, item: App.picks[id], price: App.sites[id].options.find(o => o.item === App.picks[id]).price })) });
   const press = (b, fn) => { b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; draw(); (b.hidden ? $("#plan-title") : b).focus(); } }; };
   press($("#again"), checkAgain); press($("#cancel"), cancelEverything); $("#over").onclick = startOver;
