@@ -15,6 +15,13 @@ A control under the plan says "Confirm each hold on". You can switch it at any t
 
 Both end the same way: everything is booked, or the holds are released. To open the page in the second mode, add `?confirm=window` to the address.
 
+## Sharing the demo
+
+- **Your calendar is your own.** Each browser gets its own copy of the three sites' calendars, so visitors can't take each other's slots. "Start with an empty calendar" gives you a new copy.
+- **Two visitors, one slot.** "Open a second visitor" opens another window that shares your copy on purpose. Both windows say so. Book the same thing in both: one gets it, and the other is told "Just taken" and gets nothing.
+- **Limits.** Each site accepts 20 new requests a day per calendar and 60 an hour per network address. People behind one shared network share the 60. Confirming or undoing a hold you already have is never limited.
+- **What is stored.** Each site keeps the booking, a random calendar ID and a keyed hash of your network address, not the address itself. It deletes them within 3 days.
+
 ## Measured results
 
 ### Which AI models can run it
@@ -25,7 +32,7 @@ The agents need a model that is good at calling tools. We gave each model the sa
 |---|---|---|
 | llama3.2:3b | laptop | 0 of 10 |
 | qwen3:8b, thinking off | laptop | 10 of 10 |
-| Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3 finished rounds, 3 more were cut off by the free rate limit |
+| Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3. OpenRouter's free limit cut off 3 more rounds before they finished |
 
 **The 3B model can't do this job.** It never got as far as the booking dialog, and in 6 of 10 rounds it made up prices. A visitor on a model like that can still book by hand from the plan on the right, which doesn't use the model.
 

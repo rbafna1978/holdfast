@@ -26,7 +26,7 @@ The last four answer `{ requestId, state, expiresAt?, reference?, reason? }`. Th
 8. Remember every `requestId` for at least 24 hours. One you have only seen in a release may be dropped after an hour.
 9. Answer an error only when nothing changed. If you do not know, answer HTTP 500 and the caller will read `slot_status`.
 
-`sandbox` and the `@example.com` contact rule belong to the demo. A real site would replace them with its own calendar and its own contact rules.
+`sandbox` and the `@example.com` contact rule belong to the demo. So do the row limits: past them, a hold is `refused` with a reason, and a release of an unknown `requestId` is answered but not stored. A real site would replace them with its own calendar and its own contact rules.
 
 ## What the caller must do
 

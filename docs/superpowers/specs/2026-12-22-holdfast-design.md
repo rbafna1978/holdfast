@@ -153,7 +153,7 @@ All partner questions sent in one model step share one card. A model that asks o
 ## Data
 
 - **Contact is demo only.** The dialog shows a fixed "Demo Guest, guest@example.com" with no input fields. Partners reject any address outside `@example.com`, and never store the contact.
-- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, number of people, state, expiry, reference, demo fault, times. No names, emails, keys or chat text.
+- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, number of people, state, expiry, reference, demo fault, times. Also a keyed hash of the caller's network address, for the hourly limit. No names, emails, keys, chat text or raw addresses.
 - **Cleanup:** rows older than 24 hours are deleted on every hold and by a daily Vercel cron. Hobby cron runs once a day, so the dialog says: "Demo booking. We send a made-up guest name, not yours. The booking record is deleted within 3 days."
 - **Sandbox:** each browser gets its own copy of the demo calendar, so judges do not take each other's slots. Two tabs in one browser do compete.
 - **Neon account:** Rishit signs up directly at neon.com. Stop if it asks for a card.
@@ -162,7 +162,7 @@ All partner questions sent in one model step share one card. A model that asks o
 
 - Visitor's model key goes from the browser to the provider only. Never to Holdfast or a partner.
 - Partner text (reasons, options) is untrusted: rendered as text, reasons cut to 120 characters, states checked against the fixed list. It can never start a write, because only the dialog can.
-- Partners accept browser calls from Holdfast's exact origin. That stops other pages, not scripts, so it is not authentication. The unguessable `requestId` is what allows a release. Limits: 20 rows per sandbox, 5,000 per partner.
+- Partners accept browser calls from Holdfast's exact origin. That stops other pages, not scripts, so it is not authentication. The unguessable `requestId` is what allows a release. Limits: 60 new rows an hour per network address, 20 rows per sandbox, 5,000 per partner.
 - `DATABASE_URL` lives only in Vercel's environment settings.
 
 ## No-key demo and fault switch
