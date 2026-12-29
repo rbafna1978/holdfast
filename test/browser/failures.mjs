@@ -1,12 +1,12 @@
 // Every fault in the page's demo menu, chosen as a visitor would. page.test.mjs runs these, because both need the same ports.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { ASK, model, visit } from "./driver.mjs";
+import { ASK, AT_ONCE, model, visit } from "./driver.mjs";
 const it = (name, options, fn) => test(name, async () => { const v = await visit(options); try { await fn(v); assert.deepEqual(v.errors, []); } finally { await v.close(); } });
 const stamps = v => v.page.locator(".stub").evaluateAll(l => l.map(e => e.querySelector(".stamp").textContent));
 const book = async v => { await v.say(ASK); await v.consent(); await v.confirm(); };
 
-describe("when a site misbehaves", { concurrency: 8 }, () => {
+describe("when a site misbehaves", { concurrency: AT_ONCE }, () => {
   it("someone takes the slot first: the rest is released", { fault: "taken" }, async v => {
     await book(v); await v.outcome("none"); assert.deepEqual(await stamps(v), ["Released", "Released", "Said no"]); assert.match(await v.text("#stubs"), /Just taken/);
     assert.equal(await v.text("#outcome"), "Stagecraft AV said no, so nothing is booked. Every other hold was released."); assert.deepEqual((await v.truth()).sort(), ["refused", "released", "released"]); assert.equal(v.writes("confirm_slot").length, 0);

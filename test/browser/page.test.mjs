@@ -1,7 +1,7 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { start } from "../../scripts/dev.mjs";
-import { ASK, DATE, GOOD, SITES, launch, model, none, quit, visit } from "./driver.mjs";
+import { ASK, AT_ONCE, DATE, GOOD, SITES, launch, model, none, quit, visit } from "./driver.mjs";
 import "./window-flow.mjs";
 import "./failures.mjs";
 import "./setup-failures.mjs";
@@ -11,7 +11,7 @@ after(async () => { await quit(); await Promise.all(Object.values(servers).map(s
 const swap = (partner, change) => ({ ...GOOD, items: GOOD.items.map(i => (i.partner === partner ? { ...i, ...change } : i)) });
 const it = (name, options, fn) => test(name, async () => { const v = await visit(options); try { await fn(v); assert.deepEqual(v.errors, []); } finally { await v.close(); } });
 
-describe("the page", { concurrency: 8 }, () => {
+describe("the page", { concurrency: AT_ONCE }, () => {
   it("three partners: 1 card, 1 dialog, 0 windows, 2 clicks", {}, async v => {
     await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("booked");
     assert.deepEqual(v.n, { cards: 1, dialogs: 1, windows: 0, clicks: 2 }); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);

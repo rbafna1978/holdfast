@@ -2,12 +2,12 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ASK, SITES, model, visit } from "./driver.mjs";
+import { ASK, AT_ONCE, SITES, model, visit } from "./driver.mjs";
 const it = (name, options, fn) => test(name, async () => { const v = await visit({ path: "/?confirm=window", script: model(), ...options }); try { await fn(v); assert.deepEqual(v.errors, []); } finally { await v.close(); } });
 const LABELS = ["Riverside Hall", "Larkspur Catering", "Stagecraft AV"];
 const begin = async v => { await v.say(ASK); await v.consent(); await v.confirm(); };
 
-describe("partner windows", { concurrency: 8 }, () => {
+describe("partner windows", { concurrency: AT_ONCE }, () => {
   it("one window and one confirmation per partner, then all three are booked", {}, async v => {
     await begin(v); for (const l of LABELS) await v.hold(l); await v.outcome("booked");
     assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]); assert.deepEqual(v.n, { cards: 1, dialogs: 1, windows: 3, clicks: 8 });

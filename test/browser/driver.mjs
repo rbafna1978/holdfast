@@ -2,8 +2,11 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 const ORIGINS = JSON.parse(readFileSync("origins.json", "utf8")).local;
 export const SITES = Object.keys(ORIGINS).filter(k => k !== "site");
+// Each visit runs a whole page with its agents. More of them than processors, and all of them miss their timeouts.
+export const AT_ONCE = Math.min(8, availableParallelism()), PATIENCE = process.env.CI ? 15_000 : 5000;
 export const DATE = "2027-02-12", ASK = "Book a room, food and AV for 60 people on Friday 12 February 2027.";
 export const GOOD = { date: DATE, items: [{ partner: "riverside_hall", item: "Main room", price: 240 }, { partner: "larkspur_catering", item: "Hot buffet", price: 540 }, { partner: "stagecraft_av", item: "PA and projector", price: 130 }] };
 let browser; export const launch = async () => { browser ??= await chromium.launch({ channel: "chrome", headless: true }); }, quit = () => browser?.close();
@@ -21,7 +24,7 @@ export const model = ({ plan = GOOD, ask = SITES, answer = "Done." } = {}) => me
 const sse = r => [{ choices: [{ delta: r.calls ? { tool_calls: r.calls.map((f, index) => ({ index, id: `c${index}${Math.random()}`, type: "function", function: f })) } : { content: r.text } }] }, { choices: [{ delta: {}, finish_reason: r.calls ? "tool_calls" : "stop" }] }].map(d => `data: ${JSON.stringify({ model: "test", ...d })}\n\n`).join("") + "data: [DONE]\n\n";
 
 export async function visit({ script, fault, context, path = "/" } = {}) {
-  const ctx = context ?? await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage(); page.setDefaultTimeout(5000);
+  const ctx = context ?? await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage(); page.setDefaultTimeout(PATIENCE);
   const v = { ctx, page, turns: 0, n: { cards: 0, dialogs: 0, windows: 0, clicks: 0 }, llm: [], sent: [], errors: [] };
   page.on("pageerror", e => v.errors.push(e.message));
   const listen = (p, by) => p.on("request", r => {
@@ -30,7 +33,7 @@ export async function visit({ script, fault, context, path = "/" } = {}) {
     if (!site || r.method() !== "POST" && r.method() !== "GET") return;
     const params = r.method() === "POST" ? JSON.parse(r.postData()).params : null; v.sent.push({ site, by, op: params?.name ?? "file", args: params?.arguments, path: url.pathname });
   });
-  listen(page, "page"); page.on("popup", p => { v.n.windows++; p.setDefaultTimeout(5000); listen(p, "window"); });
+  listen(page, "page"); page.on("popup", p => { v.n.windows++; p.setDefaultTimeout(PATIENCE); listen(p, "window"); });
   if (script) await page.route("**/api/llm/chat/completions", r => r.fulfill({ contentType: "text/event-stream", body: sse(script(r.request().postDataJSON().messages)) }));
   Object.assign(v, {
     writes: op => v.sent.filter(s => s.op === op), click: async l => { v.n.clicks++; await l.click(); },

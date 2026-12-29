@@ -1,14 +1,14 @@
 // What the visitor sees when something is set up wrong. page.test.mjs runs these, because both need the same ports.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { ASK, DATE, model, none, visit } from "./driver.mjs";
+import { ASK, AT_ONCE, DATE, model, none, visit } from "./driver.mjs";
 const it = (name, options, fn) => test(name, async () => { const v = await visit(options); try { await fn(v); assert.deepEqual(v.errors, []); } finally { await v.close(); } });
 const AV = "http://localhost:8083", BAD = { headers: { "Access-Control-Allow-Origin": "*" }, body: "{ not json" };
 const stub = v => v.page.locator(".stub").last().innerText();
 const reload = async v => { await v.page.reload(); await v.page.waitForFunction(() => document.body.dataset.ready === "yes"); };
 const neutral = "Page check: nothing is booked in this plan.";
 
-describe("when the setup is wrong", { concurrency: 8 }, () => {
+describe("when the setup is wrong", { concurrency: AT_ONCE }, () => {
   it("a partner's server is gone: the page says so and nothing is written", {}, async v => {
     await v.page.route(`${AV}/**`, r => r.abort()); await v.say(ASK); await v.consent(); await v.settled(); assert.match(await stub(v), /No answer\. Ask again in a moment\./); assert.equal(await v.text(".page-check"), neutral); none(v);
   });
