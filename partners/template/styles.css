@@ -1,21 +1,23 @@
 * { box-sizing: border-box; }
-body { margin: 0; font: 17px/1.5 system-ui, sans-serif; color: #1c1c1a; background: #fff; }
-.demo { margin: 0; padding: 8px 24px; background: #fff3c4; font-size: 15px; }
-header { padding: 56px 24px 40px; background: var(--brand); color: #fff; }
-h1 { margin: 0; font-size: 44px; line-height: 1.1; letter-spacing: -.02em; }
-header p { margin: 8px 0 0; font-size: 20px; }
-header > *, main { max-width: 720px; margin-inline: auto; }
-main { padding: 24px; }
-h2 { margin: 32px 0 8px; font-size: 22px; }
+html { font-size: clamp(112.5%, 45% + .72vw, 150%); } /* larger on a big screen, and never below 18px in the small confirm window */
+body { margin: 0; font: 1.0625rem/1.5 system-ui, sans-serif; color: #1c1c1a; background: #fff; }
+.demo { margin: 0; padding: .5rem 1.5rem; background: #fff3c4; font-size: .9375rem; }
+header { padding: 3.5rem 1.5rem 2.5rem; background: var(--brand); color: #fff; }
+h1 { margin: 0; font-size: 2.75rem; line-height: 1.1; letter-spacing: -.02em; }
+header p { margin: .5rem 0 0; font-size: 1.25rem; }
+/* One left edge for everything, 45rem of content. */
+.demo, header, main { padding-inline: max(1.5rem, 50% - 22.5rem) !important; }
+main { padding: 1.5rem; }
+h2 { margin: 2rem 0 .5rem; font-size: 1.375rem; }
 ul { margin: 0; padding: 0; list-style: none; }
-li { display: grid; grid-template-columns: 1fr auto; padding: 14px 0; border-top: 1px solid #ddd; }
+li { display: grid; grid-template-columns: 1fr auto; padding: .875rem 0; border-top: 1px solid #ddd; }
 li span { grid-column: 1; color: #555; }
 li b:last-of-type { grid-column: 2; grid-row: 1; }
 a { color: var(--brand); }
 
 /* Holdfast's visitor confirms a hold in a small window on this site. */
-.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-button { font: inherit; font-weight: 600; padding: 10px 20px; border: 2px solid var(--brand); border-radius: 6px; background: var(--brand); color: #fff; cursor: pointer; }
+.buttons { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.25rem; }
+button { font: inherit; font-weight: 600; padding: .625rem 1.25rem; border: 2px solid var(--brand); border-radius: .375rem; background: var(--brand); color: #fff; cursor: pointer; }
 button.quiet { background: #fff; color: var(--brand); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }

@@ -14,14 +14,14 @@ export function sqlStore(sql, partner) {
   const one = requestId => sql`select * from bookings where partner = ${partner} and request_id = ${requestId}`;
   return {
     async hold(row, now) {
-      const { requestId, sandbox, item, date, price, people, state, reason = null, expiresAt } = row;
+      const { requestId, sandbox, item, date, price, people, state, reason = null, expiresAt, caller = null } = row;
       const done = await sql.transaction([
         sql`update bookings set state = 'expired' where partner = ${partner} and sandbox = ${sandbox} and item = ${item} and date = ${date} and state = 'held' and expires_at <= ${now}`,
-        sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at)
-            values (${partner}, ${requestId}, ${sandbox}, ${item}, ${date}, ${price}, ${people}, ${state}, ${reason}, ${expiresAt}, ${now}) on conflict do nothing`,
+        sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at, caller)
+            values (${partner}, ${requestId}, ${sandbox}, ${item}, ${date}, ${price}, ${people}, ${state}, ${reason}, ${expiresAt}, ${now}, ${caller}) on conflict do nothing`,
         // Nothing was inserted and the ID is new, so the unique index says the slot is taken.
-        sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at)
-            values (${partner}, ${requestId}, ${sandbox}, ${item}, ${date}, ${price}, ${people}, 'refused', 'Just taken', ${expiresAt}, ${now}) on conflict (partner, request_id) do nothing`,
+        sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at, caller)
+            values (${partner}, ${requestId}, ${sandbox}, ${item}, ${date}, ${price}, ${people}, 'refused', 'Just taken', ${expiresAt}, ${now}, ${caller}) on conflict (partner, request_id) do nothing`,
         one(requestId),
       ]);
       return read(done.at(-1), now);
@@ -34,9 +34,9 @@ export function sqlStore(sql, partner) {
       ]);
       return read(done.at(-1), now);
     },
-    async release(requestId, now) {
+    async release(requestId, now, caller = null) {
       const done = await sql.transaction([
-        sql`insert into bookings (partner, request_id, state, created_at) values (${partner}, ${requestId}, 'released', ${now})
+        sql`insert into bookings (partner, request_id, state, created_at, caller) values (${partner}, ${requestId}, 'released', ${now}, ${caller})
             on conflict (partner, request_id) do update set state = 'released'
             where bookings.state = 'booked' or (bookings.state = 'held' and bookings.expires_at > ${now})`,
         one(requestId),
@@ -44,9 +44,9 @@ export function sqlStore(sql, partner) {
       return read(done.at(-1), now);
     },
     async purge(before) { await sql`delete from bookings where partner = ${partner} and (created_at < ${before} or (sandbox is null and created_at < ${before + 82_800_000}))`; }, // an unused ID is kept for an hour
-    async counts(sandbox) {
-      const [r] = await sql`select count(*) filter (where sandbox = ${sandbox}) as mine, count(sandbox) as total, count(*) filter (where sandbox is null) as unused from bookings where partner = ${partner}`;
-      return { sandbox: Number(r.mine), total: Number(r.total), unused: Number(r.unused) };
+    async counts(sandbox, caller = null, since = 0) {
+      const [r] = await sql`select count(*) filter (where sandbox = ${sandbox}) as mine, count(sandbox) as total, count(*) filter (where sandbox is null) as unused, count(*) filter (where caller = ${caller} and created_at > ${since}) as caller from bookings where partner = ${partner}`;
+      return { sandbox: Number(r.mine), total: Number(r.total), unused: Number(r.unused), caller: Number(r.caller) };
     },
     async taken(sandbox, date, now) {
       return (await sql`select item from bookings where partner = ${partner} and sandbox = ${sandbox} and date = ${date} and (state = 'booked' or (state = 'held' and expires_at > ${now}))`).map(r => r.item);

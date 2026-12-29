@@ -13,11 +13,15 @@ const DEFAULT_CONFIRM = "page";
 const FAULTY = "stagecraft_av"; // the site the "Break something" menu acts on
 
 export const App = { event: {}, sites: {}, picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", confirmOn: { page: "page", window: "window" }[new URLSearchParams(location.search).get("confirm")] ?? DEFAULT_CONFIRM, changed: () => {}, confirm: async () => false };
-const saved = () => journal(localStorage);
+// The two-visitor demo: ?visitor=2 shares this browser's demo calendar but keeps its own plan, like another person would.
+export const VISITOR = new URLSearchParams(location.search).get("visitor") === "2" ? 2 : 1;
+const PLAN = VISITOR === 2 ? "holdfast-plan-2" : "holdfast-plan", saved = () => journal(localStorage, Date.now, PLAN);
 const siteOf = id => (App.sites[id] ??= {});
 export const readable = text => Object.entries(PARTNERS).reduce((t, [id, p]) => t.replaceAll(id, p.label), text);
-let own; // this browser's copy of the demo calendar
-function sandbox() { try { own ??= localStorage.getItem("holdfast-sandbox"); localStorage.setItem("holdfast-sandbox", own ??= crypto.randomUUID()); } catch { own ??= crypto.randomUUID(); } return own; }
+// Each browser gets its own copy of the demo calendar, so visitors never take each other's slots.
+let own;
+function sandbox() { try { own = localStorage.getItem("holdfast-sandbox") ?? own; localStorage.setItem("holdfast-sandbox", own ??= crypto.randomUUID()); } catch { own ??= crypto.randomUUID(); } return own; }
+export function emptyCalendar() { if (App.running || App.plan?.outcome === "unknown") return; own = undefined; try { localStorage.removeItem("holdfast-sandbox"); } catch { /* nothing was saved */ } startOver(); }
 
 // The event comes from the visitor: read from their own message by code, or typed into the form. Never from the model.
 // While a plan is booked or not settled, the event is that plan's and stays put.
@@ -110,7 +114,7 @@ function locked(step, options) {
     withPlanLock(navigator.locks, async () => {
       try { await step(); } catch (e) { return reject(e); }
       resolve(true); if (App.plan?.outcome === "unknown") { await watch(App.plan); App.changed(); }
-    }, options).then(r => r === "busy" && resolve(false), reject);
+    }, { ...options, name: PLAN }).then(r => r === "busy" && resolve(false), reject);
   });
 }
 

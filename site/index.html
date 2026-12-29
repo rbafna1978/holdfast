@@ -8,6 +8,8 @@
 </head>
 <body>
 <header><h1>Holdfast</h1><p>All of it gets booked, or none of it.</p></header>
+<p id="visitor" hidden></p>
+<div id="announce" class="sr" role="log" aria-label="Status of each site"></div>
 <main>
 <section id="assistant" aria-labelledby="assistant-title">
   <h2 id="assistant-title">Say what you need</h2>
@@ -29,6 +31,7 @@
   <div id="ask-here"></div>
   <fieldset id="confirm-on"><legend>Confirm each hold on</legend><label><input type="radio" name="confirm-on" value="page"> This page</label><label><input type="radio" name="confirm-on" value="window"> Each site's own window</label></fieldset>
   <p class="demo"><label>Demo: make Stagecraft AV misbehave <select id="fault"><option value="">No, it works normally</option></select></label></p>
+  <p class="demo tools"><button id="second" class="link">Open a second visitor</button> <button id="empty" class="link">Start with an empty calendar</button></p>
 </section>
 </main>
 <footer>The three businesses are made up and nothing here is a real booking. Holdfast is open source under Apache-2.0.</footer>

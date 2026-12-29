@@ -20,14 +20,14 @@ export function memoryStore() {
       return seen(r, now) ?? null;
     },
     // An unseen requestId is recorded as released, so its hold does nothing if it arrives later.
-    async release(requestId, now) {
+    async release(requestId, now, caller = null) {
       const r = rows.get(requestId);
-      if (!r) rows.set(requestId, { requestId, state: "released", createdAt: now });
+      if (!r) rows.set(requestId, { requestId, state: "released", createdAt: now, caller });
       else if (active(r, now)) r.state = "released";
       return seen(rows.get(requestId), now);
     },
     async purge(before) { for (const [id, r] of rows) if (r.createdAt < (r.sandbox ? before : before + 82_800_000)) rows.delete(id); }, // an unused ID is kept for an hour
-    async counts(sandbox) { return { sandbox: [...rows.values()].filter(r => r.sandbox === sandbox).length, total: [...rows.values()].filter(r => r.sandbox).length, unused: [...rows.values()].filter(r => !r.sandbox).length }; },
+    async counts(sandbox, caller = null, since = 0) { return { sandbox: [...rows.values()].filter(r => r.sandbox === sandbox).length, total: [...rows.values()].filter(r => r.sandbox).length, unused: [...rows.values()].filter(r => !r.sandbox).length, caller: [...rows.values()].filter(r => caller && r.caller === caller && r.createdAt > since).length }; },
     async taken(sandbox, date, now) { return [...rows.values()].filter(r => active(r, now) && r.sandbox === sandbox && r.date === date).map(r => r.item); },
   };
 }

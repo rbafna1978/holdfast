@@ -39,7 +39,7 @@ async function partner(site) {
   const headers = await agentSite(out, { name: site.id, label: site.label, description: `${site.label} offers ${site.offers}. This desk says what is on offer for a date and what it costs.`, queries: ["What do you have for 60 people on 2027-02-12?"], module: "./bridge/bridge-actions.js", actions: ["check_options"], color: site.color,
     agents: [{ name: `${site.id}_desk`, function: { description: `The desk of ${site.label}, which offers ${site.offers}.`, parameters: request }, instructions: instructions(site), tools: ["website_check_options"] }] });
   cpSync("partners/api", `${out}/api`, { recursive: true }); cpSync("partners/store.js", `${out}/store.js`);
-  for (const f of ["handler.js", "faults.js"]) cpSync(`partners/${f}`, `${out}/partners/${f}`);
+  for (const f of ["handler.js", "faults.js", "caller.js"]) cpSync(`partners/${f}`, `${out}/partners/${f}`);
   for (const f of ["partner.js", "store-sql.js"]) cpSync(`kit/${f}`, `${out}/kit/${f}`);
   writeFileSync(`${out}/config.js`, `export const SITE = ${JSON.stringify(site)}, CALLER = ${JSON.stringify(origins.site)};\n`);
   json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" }, dependencies: JSON.parse(read("package.json")).dependencies });

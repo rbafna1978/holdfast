@@ -32,6 +32,10 @@ const suite = (name, sql) => describe(name, { concurrency: 8 }, () => {
     await store.purge(at - 24 * 3_600_000);
     assert.equal(await store.get(old.requestId, at), null); assert.ok(await store.get(fresh.requestId, at));
   });
+  test(`${name}: new rows are counted per caller since a time`, async () => {
+    const at = Date.now(), me = uuid(), n = async since => (await store.counts(uuid(), me, since)).caller; await store.hold({ ...row(), caller: me }, at - 2 * 3_600_000); await store.hold({ ...row(), caller: me }, at); await store.release(uuid(), at, me); await store.hold(row(), at);
+    assert.equal(await n(at - 3_600_000), 2); assert.equal(await n(0), 3); assert.equal((await store.counts(uuid(), null, 0)).caller, 0);
+  });
   test(`${name}: partners do not see each other's bookings`, async () => {
     const r = row(); await store.hold(r, Date.now()); assert.equal(await sqlStore(sql, `other-${uuid()}`).get(r.requestId, Date.now()), null);
   });

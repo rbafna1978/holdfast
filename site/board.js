@@ -1,5 +1,5 @@
 // Draws the event form and the plan. Everything that came from a site is set as text, never as HTML.
-import { fixed, App, PARTNERS, bookPlan, cancelEverything, checkAgain, heldUntil, pageCheck, propose, setEvent, startOver, today } from "./app.js";
+import { VISITOR, emptyCalendar, fixed, App, PARTNERS, bookPlan, cancelEverything, checkAgain, heldUntil, pageCheck, propose, setEvent, startOver, today } from "./app.js";
 import { FAULTS } from "./config.js";
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const $ = s => document.querySelector(s);
@@ -13,7 +13,7 @@ function stub(id) {
   if (App.plan) {
     if (!leg) { li.append(el("p", { textContent: "Not part of this plan." })); return li; }
     li.append(el("p", { className: "item" }, el("span", { textContent: leg.item }), el("b", { textContent: `$${leg.price}` })), el("p", { className: "stamp", textContent: STATES[leg.state] ?? leg.state }));
-    if (leg.reference || leg.reason) li.append(el("p", { textContent: leg.reference ? `Reference ${leg.reference}` : leg.reason }));
+    if (leg.reference || leg.reason) li.append(el("p", { className: "note", textContent: leg.reference ? `Reference ${leg.reference}` : leg.reason }));
     return li;
   }
   if (!s.options) { li.append(el("p", { textContent: s.reading ? "Reading their list" : s.failed ? "No answer. Ask again in a moment." : `Offers ${offers}. Not asked yet.` })); return li; }
@@ -29,7 +29,10 @@ function stub(id) {
 
 const OUTCOME = {
   booked: p => `Booked. ${p.legs.length === 1 ? "The site" : `All ${p.legs.length} sites`} confirmed.`,
-  none: p => (p.legs.some(l => l.state === "expiring") ? "Nothing is booked. One unpaid hold runs out by itself." : "Nothing is booked. Every other hold was released."),
+  none: p => {
+    const no = p.legs.filter(l => ["refused", "expired", "expiring"].includes(l.state)), why = { refused: "said no", expired: "did not book in time", expiring: "did not answer" }[no[0]?.state];
+    return `${no.length === 1 ? `${no[0].label} ${why}, so nothing is booked.` : "Nothing is booked."} ${no.some(l => l.state === "expiring") ? "The unpaid hold runs out by itself." : "Every other hold was released."}`;
+  },
 };
 function outcome() {
   const p = App.plan; if (!p) return "";
@@ -44,14 +47,27 @@ function outcome() {
 
 const EARLIER = " That was the earlier plan.";
 let timer, shown;
+// Screen readers hear each site's status by name. Changes that come together are read together.
+const known = {}; let fresh = [], soon;
+function announce() {
+  for (const [id, { label }] of Object.entries(PARTNERS)) {
+    const s = App.sites[id] ?? {}, leg = App.plan?.legs.find(l => l.partner === id);
+    const now = leg ? (leg.state === "waiting" ? "" : [STATES[leg.state], leg.reason, leg.reference && `Reference ${leg.reference}`].filter(Boolean).join(". ")) : App.plan ? "" : s.options ? "price list ready" : s.failed ? "no answer" : "";
+    if (now !== known[id]) { known[id] = now; if (now) fresh.push(`${label}: ${now}.`); }
+  }
+  if (!fresh.length || soon) return;
+  soon = setTimeout(() => { soon = 0; $("#announce").append(...fresh.map(textContent => el("p", { textContent }))); fresh = []; while ($("#announce").children.length > 12) $("#announce").firstChild.remove(); }, 150);
+}
+function showVisitor(n) { $("#visitor").hidden = false; $("#visitor").textContent = `Two-visitor demo. You are visitor ${n}. Visitor ${3 - n}, in the other window, uses the same demo calendar, so only one of you can get a slot.`; }
 export function draw() {
   const { event, plan } = App, ids = Object.keys(PARTNERS), picks = ids.filter(id => App.picks[id]), focus = document.activeElement?.name && document.activeElement.type === "radio" ? document.activeElement.name : null;
   for (const [k, v] of [["date", fixed() ? plan.date : event.date], ["people", fixed() ? plan.people : event.people], ["budget", Number.isFinite(event.budget) ? event.budget : undefined]]) { const i = $(`#${k}`); if (document.activeElement !== i) i.value = v ?? ""; i.disabled = fixed(); }
   for (const r of document.querySelectorAll("[name=confirm-on]")) { r.checked = r.value === App.confirmOn; r.disabled = App.running; }
   $("#plan").dataset.outcome = plan ? (App.running ? "working" : plan.outcome) : "open";
+  announce(); $("#empty").disabled = App.running || plan?.outcome === "unknown";
   $("#stubs").replaceChildren(...ids.map(stub)); if (focus) $(`input[name="${focus}"]:checked`)?.focus();
   const total = plan ? plan.legs.reduce((n, l) => n + l.price, 0) : picks.reduce((n, id) => n + (App.sites[id]?.options?.find(o => o.item === App.picks[id])?.price ?? 0), 0);
-  $("#total").textContent = total ? `Total $${total}` : "";
+  $("#total").textContent = plan?.outcome === "none" && !App.running ? "Nothing to pay" : total ? `Total $${total}` : "";
   const say = outcome(); if ($("#outcome").textContent !== say) $("#outcome").textContent = say;
   if (shown !== App.problems) { shown = App.problems; $("#problems").replaceChildren(...shown.map(p => el("li", { textContent: p }))); } // redrawing would announce it again
   const missing = ids.filter(id => !App.sites[id]?.options);
@@ -75,5 +91,8 @@ export function setUp({ ask, book }) {
   const press = (b, fn) => { b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; draw(); (b.hidden ? $("#plan-title") : b).focus(); } }; };
   press($("#again"), checkAgain); press($("#cancel"), cancelEverything); $("#over").onclick = startOver;
   $("#fault").append(...Object.entries(FAULTS).map(([value, textContent]) => el("option", { value, textContent }))); $("#fault").onchange = e => { App.fault = e.target.value; };
+  $("#empty").onclick = emptyCalendar;
+  if (VISITOR === 2) { showVisitor(2); $("#second").hidden = true; }
+  $("#second").onclick = () => { if (window.open("/?visitor=2", "holdfast-visitor-2", "popup,width=1280,height=900")) showVisitor(1); };
   draw();
 }
