@@ -1,9 +1,12 @@
-// How does a local model do on the real page? Usage: node scripts/probe.mjs <ollama model> [rounds] [tag] [nothink]
+// How does a real model do on the real page? Usage: node scripts/probe.mjs <ollama model> [rounds] [tag] [nothink]
+// A name with a slash is a free OpenRouter model: node --env-file=.env.local scripts/probe.mjs <maker/model:free> [rounds]
 // The visitor allows every site and says yes to every dialog. If the agents booked nothing, the visitor uses the board.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { start } from "./dev.mjs";
 import { ASK, DATE, SITES, launch, quit, visit } from "../test/browser/driver.mjs";
-const [model, rounds = "10", tag = "page", think] = process.argv.slice(2), OLLAMA = "http://127.0.0.1:11434/v1/chat/completions";
+const [model, rounds = "10", tag = "page", think] = process.argv.slice(2), hosted = model.includes("/");
+if (hosted && !model.endsWith(":free")) throw new Error("Only free models: the name must end in :free");
+const API = hosted ? "https://openrouter.ai/api/v1/chat/completions" : "http://127.0.0.1:11434/v1/chat/completions", KEY = hosted && process.env.OPENROUTER_API_KEY;
 const roleOf = b => /You are the (planner|booker|desk)/.exec(JSON.stringify(b.messages))?.[1] ?? "?";
 const callsIn = reply => { const out = []; for (const line of reply.split("\n")) if (line.startsWith("data: {")) for (const c of JSON.parse(line.slice(6)).choices?.[0]?.delta?.tool_calls ?? []) { const o = out[c.index ?? 0] ??= { name: "", args: "" }; o.name += c.function?.name ?? ""; o.args += c.function?.arguments ?? ""; } return out.filter(Boolean); };
 
@@ -11,7 +14,7 @@ async function round() {
   const v = await visit(), p = v.page, log = [], from = Date.now(); v.page.setDefaultTimeout(4000);
   await p.route("**/api/llm/chat/completions", async r => {
     const body = r.request().postDataJSON(), t = Date.now();
-    try { const a = await fetch(OLLAMA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, model, ...(think === "nothink" && { reasoning_effort: "none" }) }), signal: AbortSignal.timeout(100_000) }), text = await a.text(); log.push({ role: roleOf(body), s: (Date.now() - t) / 1000, calls: a.ok ? callsIn(text) : [`status ${a.status}`] }); await r.fulfill({ status: a.status, contentType: a.headers.get("content-type"), body: text }); }
+    try { const a = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", ...(KEY && { Authorization: `Bearer ${KEY}` }) }, body: JSON.stringify({ ...body, model, ...(think === "nothink" && { reasoning_effort: "none" }) }), signal: AbortSignal.timeout(100_000) }), text = await a.text(); log.push({ role: roleOf(body), s: (Date.now() - t) / 1000, calls: a.ok ? callsIn(text) : [`status ${a.status}`], ...(!a.ok && { detail: text.slice(0, 300) }) }); if (!a.ok) console.log(a.status, text.slice(0, 300)); await r.fulfill({ status: a.status, contentType: a.headers.get("content-type"), body: text }); }
     catch (e) { log.push({ role: roleOf(body), error: e.name }); await r.abort().catch(() => {}); }
   });
   const answer = async () => { // plays the visitor for whatever is open
@@ -35,5 +38,5 @@ async function round() {
   r.steps = log.map(l => `${l.role}: ${l.error ?? (l.calls.map(c => c.name ?? c).join("+") || "text")}`); await v.close(); return r;
 }
 const servers = await start(), results = []; await launch();
-try { for (let i = 0; i < Number(rounds); i++) { const r = await round(); results.push(r); console.log(i + 1, JSON.stringify({ ...r, steps: undefined, said: r.said.slice(0, 160) })); mkdirSync("docs/probe", { recursive: true }); writeFileSync(`docs/probe/${model.replace(/\W+/g, "-")}.${tag}.json`, `${JSON.stringify({ model, tag, thinking: think !== "nothink", ask: ASK, results }, null, 1)}\n`); } }
+try { for (let i = 0; i < Number(rounds); i++) { if (hosted && i) await new Promise(r => setTimeout(r, 60_000)); /* free accounts get 20 requests a minute */ const r = await round(); results.push(r); console.log(i + 1, JSON.stringify({ ...r, steps: undefined, said: r.said.slice(0, 160) })); mkdirSync("docs/probe", { recursive: true }); writeFileSync(`docs/probe/${model.replace(/\W+/g, "-")}.${tag}.json`, `${JSON.stringify({ model, tag, thinking: think !== "nothink", ask: ASK, results }, null, 1)}\n`); } }
 finally { await quit(); await Promise.all(Object.values(servers).map(s => s.close())); }

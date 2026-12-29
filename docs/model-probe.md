@@ -36,6 +36,20 @@ Same day, same computer, same request, 10 rounds per model. This run used the fi
 - The "Page check" line was right in all 20 rounds.
 - The code review after this run changed the page (see the plan's rulings) but not the agents' instructions. The models were not run again after those changes.
 
+## A free hosted model, Dec 29, 2026
+
+The same page and request, with `nvidia/nemotron-3-ultra-550b-a55b:free` through OpenRouter. The account had no credits, and the 6 rounds cost $0. Raw results: the two `nvidia-*` files in `docs/probe/`.
+
+| Rounds started | Cut off by OpenRouter's limit | Finished | Booked correctly | Said "booked" when nothing was | Seconds until the agent finished |
+|---|---|---|---|---|---|
+| 6 | 3 | 3 | 3 of 3 | 0 of 6 | 12 |
+
+- All three sites were asked in the first step in every round.
+- In each finished round the agent's first booking call opened no dialog. It read the plan, called again, and that one opened the dialog.
+- **A free OpenRouter account is tight for this page.** It allowed 20 free requests a minute and 50 a day, and one finished round took 13. A second booking in the same minute can fail. The page then shows the provider's message, and the board still works: all 3 cut-off rounds were booked from it by hand.
+- Other free models (GLM 5.3, Gemma 4 31B, Intellect 4) answered "rate-limited upstream" when tried, so they were not tested.
+- Three finished rounds are too few to say how reliable this model is.
+
 ## Limits of this test
 
-One request wording, two models, one computer, 10 rounds per row. No hosted model was tested.
+One request wording, two models, one computer, 10 rounds per row. The hosted model finished only 3 rounds.

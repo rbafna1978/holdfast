@@ -1,0 +1,60 @@
+{
+ "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+ "tag": "page-spaced",
+ "thinking": true,
+ "ask": "Book a room, food and AV for 60 people on Friday 12 February 2027.",
+ "results": [
+  {
+   "askedInFirstStep": 3,
+   "optionsFrom": 3,
+   "cards": 1,
+   "agentDialogs": 0,
+   "agentBooked": false,
+   "agentSeconds": 7,
+   "said": "⚠️ The AI provider at 127.0.0.1:8080 has reached its limit (HTTP 429). Wait a minute and try again, or choose another provider in ⚙ AI model settings. It said: \"Rate limit exceeded: free-models-per-min.\"",
+   "pageCheck": "Page check: nothing is booked in this plan.",
+   "refusals": [],
+   "boardAsked": false,
+   "boardError": null,
+   "boardBooked": true,
+   "pageCheckAfter": "Page check: all 3 are booked.",
+   "steps": [
+    "planner: riverside_hall+larkspur_catering+stagecraft_av",
+    "desk: status 429",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: status 429",
+    "desk: text",
+    "planner: riverside_hall+larkspur_catering",
+    "planner: website_get_plan",
+    "planner: status 429"
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "optionsFrom": 3,
+   "cards": 1,
+   "agentDialogs": 1,
+   "agentBooked": true,
+   "agentSeconds": 12,
+   "said": "All three items have been booked for 2027-02-12:\n\nRiverside Hall – Garden room – $180 (Reference: RH-04AC45)\nLarkspur Catering – Snack trays (Wraps, fruit and dips) – $300 (Reference: LC-D55AF4)\nStagecraft AV – Projector only (Projector and screen, no sound) – $60 (Reference: SA-AA8D18)\n\nEverything is now booked.",
+   "pageCheck": "Page check: all 3 are booked.",
+   "refusals": [],
+   "steps": [
+    "planner: riverside_hall+larkspur_catering+stagecraft_av",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: text",
+    "desk: text",
+    "desk: text",
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: website_get_plan",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  }
+ ]
+}
