@@ -1,7 +1,8 @@
 // Starts the page, mounts the unchanged agent runtime, and owns the two questions the visitor is asked:
 // which sites may be contacted, and whether to book.
-import { App, CONTACT, PARTNERS, allowSite, bookPlan, hear, pageCheck, propose, proposeForAgent, restore, setEvent } from "./app.js";
-import { el, longDate, setUp } from "./board.js";
+import { App, CONTACT, PARTNERS, allowSite, bookPlan, hear, propose, proposeForAgent, restore, setEvent } from "./app.js";
+import { checkLine, el, longDate, setUp } from "./board.js";
+import { claimsBooking } from "./claims.js";
 const $ = s => document.querySelector(s), host = id => new URL(PARTNERS[id].origin).host;
 const always = new Set(); // sites the visitor said not to ask about again, until the page is reloaded
 let engine = null, queue = Promise.resolve();
@@ -83,7 +84,7 @@ try {
   $("#ns-input").placeholder ||= "Type a request…"; $("#ns-input").setAttribute("aria-label", "Your request");
   // Under every answer, the page says what is really booked.
   new MutationObserver(changes => {
-    for (const m of changes.flatMap(c => [...c.addedNodes])) if (m.matches?.(".ns-msg.bot:not(.ns-turn-status, .ns-consent, .ns-linker, .ask-card)")) { const line = el("p", { className: "page-check", textContent: pageCheck() }); if (App.plan) line.dataset.plan = App.plan.id; m.after(line); }
+    for (const m of changes.flatMap(c => [...c.addedNodes])) if (m.matches?.(".ns-msg.bot:not(.ns-turn-status, .ns-consent, .ns-linker, .ask-card)")) { const line = checkLine(el("p", { className: "page-check", claimed: claimsBooking(m.innerText) })); if (App.plan) line.dataset.plan = App.plan.id; m.after(line); }
     for (const n of changes.flatMap(c => [...c.removedNodes])) if (n.matches?.(".ask-card:not([data-done])")) n.decline(); // New chat was pressed
     msgs.scrollTop = msgs.scrollHeight;
   }).observe(msgs, { childList: true });

@@ -83,6 +83,7 @@ dialog .fine { margin-top: .625rem; }
 #agent-app input[type=checkbox] { width: auto; }
 #assistant-status { font-size: .9375rem; color: var(--soft); }
 .page-check { margin: -4px 0 .875rem; padding: 0 .875rem; font-size: .9375rem; font-weight: 650; color: var(--ink); }
+.page-check.wrong { margin-top: 0; padding: .6rem .875rem; border-radius: 6px; background: var(--no); color: #fff; font-size: 1.15rem; }
 .ask-card { max-width: 100% !important; background: #fff !important; border: 2px solid var(--ink) !important; white-space: normal !important; color: var(--text); }
 .ask-card h3 { margin: 0 0 .375rem; font-size: 1.1875rem; }
 .ask-card label { display: grid; grid-template-columns: 1.25rem 1fr; gap: .5rem; padding: .3125rem 0; }

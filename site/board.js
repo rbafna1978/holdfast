@@ -1,5 +1,5 @@
 // Draws the event form and the plan. Everything that came from a site is set as text, never as HTML.
-import { VISITOR, emptyCalendar, fixed, App, PARTNERS, bookPlan, cancelEverything, checkAgain, heldUntil, pageCheck, propose, setEvent, startOver, today } from "./app.js";
+import { VISITOR, emptyCalendar, fixed, App, PARTNERS, bookPlan, cancelEverything, checkAgain, heldUntil, pageCheck, pageCheckIsWarning, propose, setEvent, startOver, today } from "./app.js";
 import { FAULTS } from "./config.js";
 export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const $ = s => document.querySelector(s);
@@ -45,6 +45,8 @@ function outcome() {
   return `We don't know yet. ${quiet} stopped answering, so we keep checking. If it did not book, the others are cancelled.${Date.now() > heldUntil(p) ? " Its hold time has passed. You can keep waiting or cancel everything." : ` Its hold ends at ${time(heldUntil(p))}.`}`;
 }
 
+// The line under an answer. `line.claimed` stays with it, so it turns red, or stops being red, when the facts change.
+export function checkLine(line) { line.textContent = pageCheck(line.claimed); line.classList.toggle("wrong", pageCheckIsWarning(line.claimed)); return line; }
 const EARLIER = " That was the earlier plan.";
 let timer, shown;
 // Screen readers hear each site's status by name. Changes that come together are read together.
@@ -76,7 +78,7 @@ export function draw() {
   const open = plan?.outcome === "unknown" && !App.running && !App.elsewhere && plan.legs.some(l => l.state === "unknown");
   $("#again").hidden = !open; $("#cancel").hidden = !open || plan.undo || !(Date.now() > heldUntil(plan)); $("#over").hidden = !plan || plan.outcome === "unknown";
   clearTimeout(timer); if (open && Date.now() <= heldUntil(plan)) timer = setTimeout(draw, Math.min(heldUntil(plan) - Date.now() + 100, 60_000));
-  const line = [...document.querySelectorAll(".page-check")].at(-1); if (line && (!line.dataset.plan || line.dataset.plan === plan?.id)) { line.textContent = pageCheck(); if (plan) line.dataset.plan = plan.id; }
+  const line = [...document.querySelectorAll(".page-check")].at(-1); if (line && (!line.dataset.plan || line.dataset.plan === plan?.id)) { checkLine(line); if (plan) line.dataset.plan = plan.id; }
   else if (line && !line.textContent.endsWith(EARLIER)) line.textContent += EARLIER;
 }
 

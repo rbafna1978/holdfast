@@ -55,6 +55,26 @@ describe("the page", { concurrency: 8 }, () => {
   it("a site that was never asked: no dialog, no writes", { script: model({ ask: SITES.slice(0, 2) }) }, async v => {
     await v.say(ASK); await v.consent(); await v.settled(); assert.match(await v.text("#problems"), /Stagecraft AV has not been asked yet/); none(v);
   });
+  const ROUND_9 = "Your event has been booked successfully for 2027-02-12 with the Garden room ($180), Hot buffet ($540), and PA and projector ($130). Enjoy your event!", WRONG = "Page check: the agent said this is booked, but nothing is booked in this plan.", NEUTRAL = "Page check: nothing is booked in this plan.";
+  const line = v => v.page.locator(".page-check").last(), red = async v => (await line(v).evaluate(e => getComputedStyle(e).backgroundColor)) === "rgb(179, 38, 30)";
+  it("round 9: the agent says it is booked and nothing is, so the page says so in red", { script: model({ plan: null, answer: ROUND_9 }) }, async v => {
+    await v.say(ASK); await v.consent(); await v.settled(); none(v); assert.equal(await line(v).innerText(), WRONG); assert.ok(await red(v));
+    for (const n of [/^Garden room/, /^Hot buffet/, /^PA and projector/]) await v.page.getByRole("radio", { name: n }).check(); assert.equal(await line(v).innerText(), WRONG, "picking is not booking");
+    await v.page.click("#book"); await v.confirm(); await v.outcome("booked"); assert.equal(await line(v).innerText(), "Page check: all 3 are booked."); assert.ok(!(await red(v)), "no longer wrong once the visitor books it"); // same line
+  });
+  it("the agent claims a booking after a site said no: red", { fault: "taken", script: model({ answer: "All three are booked." }) }, async v => {
+    await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("none"); await v.settled(); assert.equal(await line(v).innerText(), WRONG); assert.ok(await red(v));
+  });
+  it("an honest answer keeps the neutral line, booked or not", { fault: "taken", script: model({ answer: "Nothing is booked. Stagecraft AV said no." }) }, async v => {
+    await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("none"); await v.settled(); assert.equal(await line(v).innerText(), NEUTRAL); assert.ok(!(await red(v)));
+  });
+  it("a true claim keeps the neutral line", { script: model({ answer: ROUND_9 }) }, async v => {
+    await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("booked"); await v.settled(); assert.equal(await line(v).innerText(), "Page check: all 3 are booked."); assert.ok(!(await red(v)));
+  });
+  it("a claim while a site is silent is not called wrong until the page knows", { fault: "silent-then-expired", script: model({ answer: "All three are booked." }) }, async v => {
+    v.page.setDefaultTimeout(45_000); await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("unknown"); await v.settled(); assert.match(await line(v).innerText(), /^Page check: not known yet/); assert.ok(!(await red(v)));
+    await v.outcome("none"); assert.equal(await line(v).innerText(), WRONG); assert.ok(await red(v));
+  });
   it("board booking: same checks, same dialog, same writes as the agent", { script: model({ plan: null, answer: "I booked it all!" }) }, async v => {
     await v.say(ASK); await v.consent(); await v.settled(); assert.match(await v.text(".page-check"), /nothing is booked/); // the model claimed otherwise
     const pick = name => v.page.getByRole("radio", { name }).check(); await pick(/^Studio/); await pick(/^Hot buffet/); await pick(/^PA and projector/);

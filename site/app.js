@@ -143,7 +143,10 @@ export const count = n => (n === 1 ? "the 1 item is" : n === 2 ? "both are" : `a
 // When the holds of the sites that went silent run out.
 export const heldUntil = plan => Math.max(0, ...plan.legs.filter(l => l.state === "unknown").map(l => l.heldUntil ?? 0));
 // What is true right now, built from the sites' answers and never from what a model wrote.
-export function pageCheck() {
+// `claimed`: the agent's answer says something is booked. Red only when the page knows that nothing is.
+export const pageCheckIsWarning = claimed => !!claimed && !App.running && !App.elsewhere && (!App.plan || App.plan.outcome === "none");
+export function pageCheck(claimed) {
+  if (pageCheckIsWarning(claimed)) return "Page check: the agent said this is booked, but nothing is booked in this plan.";
   const p = App.plan; if (!p || p.outcome === "none") return "Page check: nothing is booked in this plan.";
   if (p.outcome === "booked") return `Page check: ${count(p.legs.length)} booked.`;
   const quiet = p.legs.filter(l => l.state === "unknown").map(l => l.label);

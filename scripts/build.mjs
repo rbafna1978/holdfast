@@ -47,7 +47,7 @@ async function partner(site) {
 }
 async function holdfast() {
   const out = "dist/site", pub = `${out}/public`, url = p => `${origins[p.id]}/${p.id}`; rmSync(out, { recursive: true, force: true }); mkdirSync(pub, { recursive: true });
-  for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "site.js", "site-actions.js", "window-flow.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
+  for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "claims.js", "site.js", "site-actions.js", "window-flow.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
   for (const f of ["coordinator.js", "check-plan.js", "client.js", "journal.js"]) cpSync(`kit/${f}`, `${pub}/kit/${f}`);
   writeFileSync(`${pub}/config.js`, `export const PARTNERS = ${JSON.stringify(Object.fromEntries(PARTNERS.map(p => [p.id, { label: p.label, offers: p.offers, origin: origins[p.id] }])))};\nexport const FAULTS = ${JSON.stringify(FAULTS)};\n`);
   const headers = await agentSite(out, { name: "holdfast", label: "Holdfast", description: "Holdfast books a room, food and AV from three sites: all of it, or none of it.", peers: PARTNERS.map(p => origins[p.id]), labels: Object.fromEntries(PARTNERS.map(p => [url(p), p.label])), module: "./site-actions.js", actions: ["get_plan", "book_plan"],
