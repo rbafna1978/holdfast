@@ -15,6 +15,8 @@ function serve(name, url, api) {
     const { pathname } = new URL(req.url, url);
     try {
       if (api[pathname]) {
+        // The tests ask for a slow network by user agent: each site then takes its own time to allow a request.
+        const slow = req.method === "OPTIONS" && /slow-preflight/.test(req.headers["user-agent"]); if (slow) { res.setHeader("Access-Control-Max-Age", "0"); await new Promise(r => setTimeout(r, (port % 10 - 1) * 200)); }
         let body = ""; for await (const c of req) body += c; log.push({ path: req.url, origin: req.headers.origin, body });
         const r = await api[pathname](new Request(new URL(req.url, url), { method: req.method, headers: Object.entries(req.headers).filter(([k]) => !["connection", "content-length", "transfer-encoding"].includes(k)), ...(body && { body }) }));
         res.writeHead(r.status, Object.fromEntries(r.headers)); if (r.body) for await (const c of r.body) res.write(c); return res.end();

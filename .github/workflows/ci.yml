@@ -11,8 +11,9 @@ jobs:
       - &checkout { uses: actions/checkout@v7, with: { persist-credentials: false } }
       - &node { uses: actions/setup-node@v7, with: { node-version: 24, cache: npm } }
       - &install { run: npm ci }
-      # The Neon tests skip here: CI has no database secret. The same tests run on Postgres in memory.
+      # The Neon tests run only when this secret is set. It must point to a separate Neon branch, never the live one.
       - run: npm run build && node --test --test-timeout=60000 'test/*.test.mjs'
+        env: { DATABASE_URL: "${{ secrets.NEON_CI_DATABASE_URL }}" }
   browser:
     name: The page and its failures in Chrome
     runs-on: ubuntu-latest

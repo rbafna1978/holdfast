@@ -3,6 +3,13 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { FAULTS, withFaults } from "../partners/faults.js";
 import { makeHandler, purgeOld } from "../partners/handler.js";
+
+test("the site's own window may book, even if the host passes its address on as http", async () => {
+  const ask = (url, origin) => makeHandler({ site: JSON.parse(readFileSync("partners/data/riverside_hall.json", "utf8")), caller: "https://holdfast.test", store: memoryStore() })(new Request(url, { method: "POST", headers: { Origin: origin }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }) }));
+  assert.equal((await ask("http://hall.test/mcp", "https://hall.test")).status, 200);
+  assert.equal((await ask("http://hall.test/mcp", "https://evil.test")).status, 403);
+  assert.equal((await ask("http://hall.test/mcp", "null")).status, 403);
+});
 import { memoryStore } from "../kit/store-memory.js";
 
 const IDS = ["riverside_hall", "larkspur_catering", "stagecraft_av"], CALLER = "http://127.0.0.1:8080", HOUR = 3_600_000;

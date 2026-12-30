@@ -1,7 +1,7 @@
 // Every fault in the page's demo menu, chosen as a visitor would. page.test.mjs runs these, because both need the same ports.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { ASK, AT_ONCE, model, visit } from "./driver.mjs";
+import { ASK, AT_ONCE, closeMidConfirm, cutConfirms, model, visit } from "./driver.mjs";
 const it = (name, options, fn) => test(name, async () => { const v = await visit(options); try { await fn(v); assert.deepEqual(v.errors, []); } finally { await v.close(); } });
 const stamps = v => v.page.locator(".stub").evaluateAll(l => l.map(e => e.querySelector(".stamp").textContent));
 const book = async v => { await v.say(ASK); await v.consent(); await v.confirm(); };
@@ -36,5 +36,25 @@ describe("when a site misbehaves", { concurrency: AT_ONCE }, () => {
   it("the tab with the plan is closed: the waiting tab takes over and finishes it", { fault: "silent-then-booked" }, async v => {
     v.page.setDefaultTimeout(40_000); await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("unknown"); const w = await visit({ context: v.ctx }); w.page.setDefaultTimeout(40_000);
     await w.page.getByText(/open in another tab/).waitFor(); await v.page.close(); await w.outcome("booked"); assert.ok(w.writes("slot_status").length); assert.equal(w.writes("confirm_slot").length, 0); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
+  });
+  for (const sent of [1, 2]) it(`the tab closes after ${sent} of 3 confirms were sent: reopening the page undoes them all`, { script: model() }, async v => {
+    await cutConfirms(v, sent); await v.say(ASK); await v.consent(); await v.confirm(); await closeMidConfirm(v, sent);
+    const w = await visit({ context: v.ctx }); await w.outcome("none"); assert.equal(w.n.clicks, 0); assert.equal(w.writes("confirm_slot").length, 0); assert.deepEqual(await v.truth(), ["released", "released", "released"]);
+  });
+  it("the tab closes after all 3 confirms were sent: reopening the page shows the booking", { script: model() }, async v => {
+    await cutConfirms(v, 3); await v.say(ASK); await v.consent(); await v.confirm(); await closeMidConfirm(v, 3);
+    const w = await visit({ context: v.ctx }); await w.outcome("booked"); assert.equal(w.writes("confirm_slot").length, 0); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
+  });
+  // No request interception here: with it, the browser never does the real preflight that a closing tab cuts short.
+  it("the tab closes just after the confirms go out, on a slow network: every site still gets its confirm", { userAgent: "slow-preflight" }, async v => {
+    await v.page.evaluate(() => { const send = window.fetch; window.fetch = (u, o) => { if (/"confirm_slot"/.test(o?.body)) window.sent = true; return send(u, o); }; });
+    await v.say(ASK); await v.consent(); await v.confirm(); await v.page.waitForFunction(() => window.sent); await v.page.waitForTimeout(50); await v.page.close(); await new Promise(r => setTimeout(r, 1500));
+    assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
+  });
+  // The known limit: with the page closed nothing runs, so a site that confirmed stays booked until the page is opened again.
+  it("the tab closes after 1 confirm and the other holds run out: that 1 stays booked until the page is reopened", { script: model() }, async v => {
+    await cutConfirms(v, 1, 10); await v.say(ASK); await v.consent(); await v.confirm(); await closeMidConfirm(v, 1);
+    await new Promise(r => setTimeout(r, 11_000)); assert.deepEqual((await v.truth()).sort(), ["booked", "expired", "expired"]);
+    const w = await visit({ context: v.ctx }); await w.outcome("none"); assert.equal(w.n.clicks, 0); assert.deepEqual((await v.truth()).sort(), ["expired", "expired", "released"]);
   });
 });

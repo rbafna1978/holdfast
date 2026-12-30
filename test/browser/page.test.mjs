@@ -1,7 +1,7 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { start } from "../../scripts/dev.mjs";
-import { ASK, AT_ONCE, DATE, GOOD, SITES, launch, model, none, quit, visit } from "./driver.mjs";
+import { ASK, AT_ONCE, DATE, GOOD, SITES, closeMidConfirm, cutConfirms, launch, model, none, quit, visit } from "./driver.mjs";
 import "./window-flow.mjs";
 import "./failures.mjs";
 import "./setup-failures.mjs";
@@ -106,11 +106,7 @@ describe("the page", { concurrency: AT_ONCE }, () => {
   });
   it("a tab closed in the middle of booking: an idle tab finds that plan before it books its own", { script: model() }, async v => {
     const w = await visit({ context: v.ctx, script: model({ plan: { ...GOOD, date: "2027-02-13" } }) }); // w is open and idle
-    // Only the first confirm leaves the tab. The page itself stops the others: a request held by the test is sent when the tab closes.
-    await v.page.evaluate(() => { const send = window.fetch; window.confirms = 0; window.fetch = (url, o) => /"confirm_slot"/.test(o?.body) && ++window.confirms > 1 ? new Promise(() => {}) : send(url, o); });
-    await v.say(ASK); await v.consent(); await v.confirm(); const booked = async () => (await v.truth()).filter(s => s === "booked").length;
-    for (let i = 0; i < 100 && !(await v.page.evaluate(() => window.confirms) === 3 && await booked()); i++) await v.page.waitForTimeout(100); // however slow the machine is
-    await v.page.close(); assert.equal(await booked(), 1);
+    await cutConfirms(v, 1); await v.say(ASK); await v.consent(); await v.confirm(); await closeMidConfirm(v, 1);
     await w.say(ASK.replace("Friday 12", "Saturday 13")); await w.consent(); await w.confirm(); await w.outcome("none"); assert.equal(w.writes("hold_slot").length, 0); assert.deepEqual(await v.truth(), ["released", "released", "released"]); assert.match(await w.text("#problems"), /earlier plan/);
   });
   it("Plan another event: the finished plan is never denied, and its date is not mixed up", { script: model() }, async v => {

@@ -2,7 +2,7 @@
 
 Question: do local models follow Holdfast's flow, and do they ask the three sites in one step or one at a time?
 
-**Setup.** The unmodified reference runtime in Chrome, three demo partner sites, Ollama 0.40.25 on an Apple M5 with 16 GB. The probe plays a visitor who agrees to everything. Request: "Book a room, food and AV for 60 people on Friday 12 February 2027." 10 rounds per row. Skill and runtime from the spec repo at `a5efcf5`. Code: `spike/probe.mjs`. Raw results: `docs/probe/`.
+**Setup.** The unmodified reference runtime in Chrome, three demo partner sites, Ollama 0.40.25 on an Apple M5 with 16 GB. The probe plays a visitor who agrees to everything. Request: "Book a room, food and AV for 60 people on Friday 12 February 2027." 10 rounds per row. Skill and runtime from the spec repo at `a5efcf5`. Code: `scripts/probe.mjs`. The first runs used an earlier version of it, `spike/probe.mjs`, which is in the git history before Dec 30, 2026. Raw results: `docs/probe/`.
 
 | Model | Instructions | Asked all 3 sites in the first step | Reached the booking dialog | Correct booking | Said "booked" when nothing was | Seconds per round |
 |---|---|---|---|---|---|---|

@@ -4,5 +4,11 @@
     "riverside_hall": "http://localhost:8081",
     "larkspur_catering": "http://localhost:8082",
     "stagecraft_av": "http://localhost:8083"
+  },
+  "live": {
+    "site": "https://holdfast-events.vercel.app",
+    "riverside_hall": "https://holdfast-riverside-hall.vercel.app",
+    "larkspur_catering": "https://holdfast-larkspur-catering.vercel.app",
+    "stagecraft_av": "https://holdfast-stagecraft-av.vercel.app"
   }
 }

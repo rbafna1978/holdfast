@@ -15,6 +15,14 @@ A control under the plan says "Confirm each hold on". You can switch it at any t
 
 Both end the same way: everything is booked, or the holds are released. To open the page in the second mode, add `?confirm=window` to the address.
 
+## If you close the tab while it is booking
+
+The page does the booking, so nothing on our side finishes it for you.
+
+- **Before the confirms go out:** the holds run out by themselves and nothing is booked.
+- **After they go out:** the browser finishes sending them even though the tab is gone. When you open Holdfast again in the same browser, it reads what each site says. If all three booked, it shows the booking. If only some did, it cancels those without asking you to click anything.
+- **The gap that is left:** if the browser crashes or loses its connection at that moment, or a site refuses its confirm after the tab is gone, a site that already confirmed stays booked until you open Holdfast again in that browser. The other holds running out does not cancel it. The page keeps the plan for one day.
+
 ## Sharing the demo
 
 - **Your calendar is your own.** Each browser gets its own copy of the three sites' calendars, so visitors can't take each other's slots. "Start with an empty calendar" gives you a new copy.

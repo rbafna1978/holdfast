@@ -140,6 +140,18 @@ Rules a partner must follow:
 
 The spec limits the browser runtime to the lifetime of the page (§1.1, "Tab-scoped execution"). If the tab closes mid-plan, reopening Holdfast resumes it: confirms already sent means keep checking, otherwise release. A browser lock stops a second tab from resuming a plan the first is still running.
 
+**Product change, Dec 29: a closing tab no longer cuts the confirms short.** The page starts all the confirms at the same moment, but on a slow network the browser could still be asking each site for permission (the CORS preflight) when the tab closed. It then dropped the unsent ones. With slowed preflights and the tab closed 60 ms after the confirms began, 20 of 20 tries left one site booked and two only held. Confirms and releases now use `keepalive`, which lets the browser finish them after the tab is gone: 20 of 20 tries ended with all three booked. Holds do not use it, because an unfinished hold should lapse.
+
+What remains when the tab closes, by how far it got:
+
+| Confirms that reached the sites | While the page is closed | When it is reopened in the same browser within a day |
+|---|---|---|
+| None | The holds run out. Nothing is booked | Shown as not booked |
+| Some | **Those sites stay booked.** The other holds run out | The booked ones are released, with no click |
+| All | All booked | Shown as booked |
+
+The middle row now needs more than a closed tab: a crash, lost power or lost network at that moment, or a site refusing its confirm after the tab is gone. Holds running out does not repair it, because a confirmed booking has no time limit. Closing it fully needs something that keeps running without the page, such as a server.
+
 ## Fallback flow: partner windows
 
 Same page dialog, then one "Open Riverside Hall" prompt per site. The partner's window says: "Hold this until 7:05 PM and book it if the rest of the plan can be held too." Confirming there places the hold. When all are held, confirms go over MCP as before. The partner has reviewed the write on its own origin, and each partner is confirmed once. Uses the reference `ActionBridgeClient`, unmodified.
@@ -183,7 +195,7 @@ All partner questions sent in one model step share one card. A model that asks o
 
 ## Known limits (go in the README)
 
-- A closed tab does not finish or cancel a plan until it is reopened.
+- If the browser stops partway through the confirms, a site that already confirmed stays booked until Holdfast is reopened in that browser. See the table above.
 - Bookings are fictional. All three partners are ours and share one database; real ones would not.
 - A real partner that needs sign-in or payment needs its own window.
 - For a moment between confirms, some sites are booked and others are not. Holdfast repairs that; it cannot prevent it.

@@ -74,7 +74,7 @@ export function createPartner({ prefix, items, store, allowedOrigins, now = Date
   }
 
   return async function partner(request) {
-    const origin = request.headers.get("Origin"), allowed = origin && (allowedOrigins.includes(origin) || origin === new URL(request.url).origin);
+    const origin = request.headers.get("Origin"), allowed = origin && (allowedOrigins.includes(origin) || (URL.canParse(origin) && new URL(origin).host === new URL(request.url).host)); // the host only: a proxy may pass https on as http
     const headers = { Vary: "Origin", "Cache-Control": "no-store", ...(allowed && { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST", "Access-Control-Allow-Headers": "Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id" }) };
     const reply = (body, status = 200) => Response.json(body, { status, headers }), fail = (code, message, id = null, status) => reply({ jsonrpc: "2.0", id, error: { code, message } }, status);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });

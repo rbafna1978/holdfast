@@ -23,8 +23,8 @@ export const model = ({ plan = GOOD, ask = SITES, answer = "Done." } = {}) => me
 };
 const sse = r => [{ choices: [{ delta: r.calls ? { tool_calls: r.calls.map((f, index) => ({ index, id: `c${index}${Math.random()}`, type: "function", function: f })) } : { content: r.text } }] }, { choices: [{ delta: {}, finish_reason: r.calls ? "tool_calls" : "stop" }] }].map(d => `data: ${JSON.stringify({ model: "test", ...d })}\n\n`).join("") + "data: [DONE]\n\n";
 
-export async function visit({ script, fault, context, path = "/" } = {}) {
-  const ctx = context ?? await browser.newContext({ viewport: { width: 1280, height: 800 } }), page = await ctx.newPage(); page.setDefaultTimeout(PATIENCE);
+export async function visit({ script, fault, context, userAgent, path = "/" } = {}) {
+  const ctx = context ?? await browser.newContext({ viewport: { width: 1280, height: 800 }, ...(userAgent && { userAgent }) }), page = await ctx.newPage(); page.setDefaultTimeout(PATIENCE);
   const v = { ctx, page, turns: 0, n: { cards: 0, dialogs: 0, windows: 0, clicks: 0 }, llm: [], sent: [], errors: [] };
   page.on("pageerror", e => v.errors.push(e.message));
   const listen = (p, by) => p.on("request", r => {
@@ -59,3 +59,18 @@ export async function visit({ script, fault, context, path = "/" } = {}) {
 }
 // Nothing was written at any site.
 export const none = v => { for (const op of ["hold_slot", "confirm_slot", "release_slot"]) assert.equal(v.writes(op).length, 0, op); };
+// Lets only the first `sent` confirms leave the tab, and can shorten the holds. The page itself stops the rest: a request held by the test is sent when the tab closes.
+export const cutConfirms = (v, sent, holdSeconds) => v.page.evaluate(([sent, holdSeconds]) => {
+  const send = window.fetch; window.confirms = 0;
+  window.fetch = (url, o) => {
+    if (/"confirm_slot"/.test(o?.body) && ++window.confirms > sent) return new Promise(() => {});
+    if (holdSeconds && /"hold_slot"/.test(o?.body)) { const b = JSON.parse(o.body); b.params.arguments.holdSeconds = holdSeconds; o = { ...o, body: JSON.stringify(b) }; }
+    return send(url, o);
+  };
+}, [sent, holdSeconds]);
+// Closes the tab once all three confirms were tried and the ones let through are booked.
+export const closeMidConfirm = async (v, sent) => {
+  const booked = async () => (await v.truth()).filter(s => s === "booked").length;
+  for (let i = 0; i < 100 && !(await v.page.evaluate(() => window.confirms) === 3 && await booked() === sent); i++) await v.page.waitForTimeout(100);
+  await v.page.close(); assert.equal(await booked(), sent);
+};
