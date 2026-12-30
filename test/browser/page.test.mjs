@@ -1,7 +1,10 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { start } from "../../scripts/dev.mjs";
-import { ASK, AT_ONCE, DATE, GOOD, SITES, closeMidConfirm, cutConfirms, launch, model, none, quit, visit } from "./driver.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ASK, AT_ONCE, DATE, GOOD, SITES, closeMidConfirm, cutConfirms, kill, launch, model, none, profile, quit, tried, visit } from "./driver.mjs";
 import "./window-flow.mjs";
 import "./failures.mjs";
 import "./setup-failures.mjs";
@@ -41,6 +44,26 @@ describe("the page", { concurrency: AT_ONCE }, () => {
   });
   it("the visitor's own choice on the board is never questioned", { script: model({ plan: null }) }, async v => {
     await v.say(VENUE); await v.consent(); await v.settled(); await v.page.click("#ask"); await v.consent(); await v.page.getByRole("radio", { name: /^Hot buffet/ }).check(); await v.page.click("#book"); await v.confirm(); await v.outcome("booked"); assert.deepEqual(v.writes("hold_slot").map(s => s.site), ["larkspur_catering"]);
+  });
+  // With HOLDFAST_STORE=neon the bookings and the plan are real rows on Neon. The plan's age is moved, not the clock.
+  it("Chrome is killed after 1 of 3 confirms and never comes back: the sweep releases that booking", {}, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "holdfast-")), ctx = await profile(dir), { plans, log } = servers.site, sweep = async () => (await fetch("http://127.0.0.1:8080/api/sweep")).status;
+    try {
+      const v = await visit({ context: ctx }); await cutConfirms(v, 1); await v.say(ASK); await v.consent(); await v.confirm(); await tried(v, 1); kill(dir); await ctx.close().catch(() => {});
+      const crashed = async () => (await v.truth()).sort(); assert.deepEqual(await crashed(), ["booked", "held", "held"]);
+      const mine = v.writes("hold_slot").map(h => h.args.requestId).sort(), plan = log.filter(l => l.path === "/api/plans").map(l => JSON.parse(l.body)).find(p => p.legs?.some(l => mine.includes(l.requestId)));
+      assert.deepEqual(plan.legs.map(l => l.requestId).sort(), mine); assert.deepEqual(Object.keys(plan).sort(), ["id", "legs"], "no name, email or date is stored");
+      assert.equal(await sweep(), 200); assert.deepEqual(await crashed(), ["booked", "held", "held"], "too early: nothing is touched");
+      await plans.remove(plan.id); await plans.save(plan, Date.now() - 660_000, null); assert.equal(await sweep(), 200);
+      assert.deepEqual(await crashed(), ["released", "released", "released"]); assert.ok(!(await plans.due(Date.now(), 1000)).some(p => p.id === plan.id), "the record is gone");
+    } finally { await ctx.close().catch(() => {}); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
+  });
+  it("the plan is on record before the first confirm, and off it once settled", {}, async v => {
+    const order = []; v.page.on("request", r => { if (r.url().endsWith("/api/plans")) order.push(r.method()); else if (/"confirm_slot"/.test(r.postData() ?? "")) order.push("confirm"); });
+    await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("booked"); await v.settled(); assert.deepEqual(order, ["POST", "confirm", "confirm", "confirm", "DELETE"]);
+  });
+  it("Holdfast's own server cannot keep the record: the booking still goes through", {}, async v => {
+    await v.page.route("**/api/plans", r => r.abort()); await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("booked"); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
   });
   it("a browser that darkens light pages leaves this one alone, also while a long message is typed", {}, async v => {
     const cdp = await v.ctx.newCDPSession(v.page); await cdp.send("Emulation.setAutoDarkModeOverride", { enabled: true }); await v.page.fill("#ns-input", "a message longer than its box ".repeat(9));

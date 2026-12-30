@@ -19,3 +19,10 @@ create table if not exists bookings (
 create unique index if not exists one_active_slot on bookings (partner, sandbox, item, date) where state in ('held', 'booked');
 alter table bookings add column if not exists caller text;
 create index if not exists by_age on bookings (partner, created_at);
+-- Plans between their first confirm and their last answer, for the sweep. "legs" holds each site's name and requestId, nothing else.
+create table if not exists plans (
+  id uuid primary key,
+  legs jsonb not null,
+  created_at bigint not null,
+  caller text
+);

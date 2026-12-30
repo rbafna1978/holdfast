@@ -1,0 +1,11 @@
+# Settles bookings whose page crashed between the confirms. Every 30 minutes and not more often: each run wakes the
+# free database for 5 minutes, and awake all day it would use up its 100 free hours a month.
+name: Sweep
+on: { schedule: [{ cron: "11,41 * * * *" }], workflow_dispatch: {} }
+permissions: {}
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail --silent --show-error --retry 3 --max-time 60 https://holdfast-events.vercel.app/api/sweep

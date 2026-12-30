@@ -115,7 +115,14 @@ export async function bookPlan(args) {
 }
 const refuse = reason => { App.problems = [reason]; App.changed(); return { ok: false, outcome: "none", reason }; };
 // Chrome may keep localStorage in memory for a while, so a crash can lose it. The vault is on disk before this returns.
-const disk = vault(globalThis.indexedDB, PLAN), save = async plan => { await saved().save(plan); await disk.save(plan); };
+const disk = vault(globalThis.indexedDB, PLAN), save = async plan => { await saved().save(plan); await disk.save(plan); await onServer(plan); };
+// While a plan is being confirmed, its booking IDs are also on Holdfast's server, where a sweep can settle them if this
+// browser never comes back. If the server does not answer, the booking goes on with the browser's own record.
+const tell = (method, body) => fetch("/api/plans", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true, signal: AbortSignal.timeout(3000) }).then(r => r.ok, () => false);
+async function onServer(plan) {
+  if (plan.outcome !== "unknown") { if (plan.recorded) { plan.recorded = false; tell("DELETE", { id: plan.id }); } }
+  else if (plan.confirmSent && !plan.recorded) plan.recorded = await tell("POST", { id: plan.id, legs: plan.legs.map(({ partner, requestId }) => ({ partner, requestId })) });
+}
 function onChange(plan) {
   // The coordinator drops expiresAt once a site goes silent. No hold lasts over 10 minutes, whatever a site says.
   for (const l of plan.legs) if (l.expiresAt) { l.heldUntil = Math.min(Date.parse(l.expiresAt) || Infinity, Date.now() + 600_000); delete l.expiresAt; }

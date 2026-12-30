@@ -15,6 +15,8 @@ const PARTNERS = Object.keys(origins).filter(k => k !== "site").map(id => JSON.p
 const read = f => readFileSync(f, "utf8"), json = (f, v) => writeFileSync(f, `${JSON.stringify(v, null, 2)}\n`);
 const html = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), request = { type: "object", properties: { request: { type: "string", description: "The request in plain language." } }, required: ["request"] };
 
+const serverPackage = { private: true, type: "module", engines: { node: "24.x" }, dependencies: { "@neondatabase/serverless": JSON.parse(read("package-lock.json")).packages["node_modules/@neondatabase/serverless"].version } };
+
 // The files every agent site publishes: the network, its manifest, the bridge and the unchanged runtime.
 async function agentSite(out, { name, label, description, queries, agents, labels = {}, actions, module, peers = [], router, color = "#1d2a6d" }) {
   const pub = `${out}/public`;
@@ -46,7 +48,7 @@ async function partner(site) {
   for (const f of ["handler.js", "faults.js", "caller.js"]) cpSync(`partners/${f}`, `${out}/partners/${f}`);
   for (const f of ["partner.js", "store-sql.js"]) cpSync(`kit/${f}`, `${out}/kit/${f}`);
   writeFileSync(`${out}/config.js`, `export const SITE = ${JSON.stringify(site)}, CALLER = ${JSON.stringify(origins.site)};\n`);
-  json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" }, dependencies: { "@neondatabase/serverless": JSON.parse(read("package-lock.json")).packages["node_modules/@neondatabase/serverless"].version } });
+  json(`${out}/package.json`, serverPackage);
   json(`${out}/vercel.json`, { rewrites: [{ source: "/mcp", destination: "/api/mcp" }], crons: [{ path: "/api/purge", schedule: "0 9 * * *" }], headers });
 }
 async function holdfast() {
@@ -59,10 +61,12 @@ async function holdfast() {
     router: { base_url: `${origins.site}/api/llm`, mock: true, byok_router: "https://api.otari.ai/api/v1" },
     agents: [{ name: "planner", function: { description: "Plans an event across three booking sites.", parameters: request }, instructions: planner, tools: [...PARTNERS.map(url), "booker", "website_get_plan"] },
       { name: "booker", function: { description: "Proposes the plan to the visitor and books it, all or nothing. Nothing is booked until this is called. Give the date and, for each site, its tool name, the exact option name and the exact price.", parameters: request }, instructions: booker, tools: ["website_book_plan", "website_get_plan"] }] });
-  cpSync("site/api/llm.js", `${out}/api/llm.js`); cpSync("site/needs.js", `${out}/needs.js`); cpSync("kit/check-plan.js", `${out}/kit/check-plan.js`); json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" } });
+  cpSync("site/api", `${out}/api`, { recursive: true }); for (const f of ["needs.js", "plans.js", "plans-api.js"]) cpSync(`site/${f}`, `${out}/${f}`); cpSync("partners/caller.js", `${out}/partners/caller.js`);
+  for (const f of ["check-plan.js", "sweep.js", "coordinator.js", "client.js"]) cpSync(`kit/${f}`, `${out}/kit/${f}`);
+  writeFileSync(`${out}/config.js`, `export const SITES = ${JSON.stringify(Object.fromEntries(PARTNERS.map(p => [p.id, `${origins[p.id]}/mcp`])))};\n`); json(`${out}/package.json`, serverPackage);
   // The visitor may use any AI provider over https, so connect-src allows https. Scripts come only from this site.
   const csp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' ${PARTNERS.map(p => origins[p.id]).join(" ")}; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
-  json(`${out}/vercel.json`, { rewrites: [{ source: "/api/llm/chat/completions", destination: "/api/llm" }], headers: [...headers, ...["/", "/index.html"].map(source => ({ source, headers: [{ key: "Content-Security-Policy", value: csp }] }))] });
+  json(`${out}/vercel.json`, { rewrites: [{ source: "/api/llm/chat/completions", destination: "/api/llm" }], crons: [{ path: "/api/sweep", schedule: "0 10 * * *" }], headers: [...headers, ...["/", "/index.html"].map(source => ({ source, headers: [{ key: "Content-Security-Policy", value: csp }] }))] });
 }
 await Promise.all([holdfast(), ...PARTNERS.map(partner)]);
 console.log(`Built site, ${PARTNERS.map(p => p.id).join(", ")} for ${target}.`);

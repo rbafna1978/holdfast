@@ -1,4 +1,5 @@
-// Serves everything in dist/ on this machine, with bookings in memory and the headers from each vercel.json.
+// Serves everything in dist/ on this machine, with the headers from each vercel.json. Bookings are kept in memory, or on
+// Neon with HOLDFAST_STORE=neon (reads DATABASE_URL, or .env.local).
 // Usage: npm run dev
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -7,6 +8,9 @@ import { extname, join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
 import { makeHandler } from "../partners/handler.js";
 import { memoryStore } from "../kit/store-memory.js";
+import { sqlStore } from "../kit/store-sql.js";
+import { memoryPlans, sqlPlans } from "../kit/sweep.js";
+import { neon } from "@neondatabase/serverless";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 function serve(name, url, api) {
@@ -32,10 +36,12 @@ function serve(name, url, api) {
 // Returns { [name]: { url, log, close } }.
 export async function start() {
   const origins = JSON.parse(readFileSync("origins.json", "utf8")).local, out = {};
+  const onNeon = process.env.HOLDFAST_STORE === "neon"; if (onNeon && existsSync(".env.local")) process.loadEnvFile(".env.local");
+  const sql = onNeon && neon(process.env.DATABASE_URL), plans = sql ? sqlPlans(sql) : memoryPlans();
   for (const [name, url] of Object.entries(origins)) {
     if (!existsSync(`dist/${name}`)) continue;
-    if (name === "site") { out[name] = await serve(name, url, { "/api/llm/chat/completions": (await import(pathToFileURL("dist/site/api/llm.js"))).POST }); continue; }
-    out[name] = await serve(name, url, { "/mcp": makeHandler({ site: JSON.parse(readFileSync(`partners/data/${name}.json`, "utf8")), caller: origins.site, store: memoryStore() }) });
+    if (name === "site") { const { plansApi } = await import(pathToFileURL("dist/site/plans-api.js")), { SITES } = await import(pathToFileURL("dist/site/config.js")), api = plansApi({ store: plans, sites: SITES, secret: "local" }); out[name] = { plans, ...await serve(name, url, { "/api/llm/chat/completions": (await import(pathToFileURL("dist/site/api/llm.js"))).POST, "/api/plans": api.plans, "/api/sweep": api.sweep }) }; continue; }
+    out[name] = await serve(name, url, { "/mcp": makeHandler({ site: JSON.parse(readFileSync(`partners/data/${name}.json`, "utf8")), caller: origins.site, store: sql ? sqlStore(sql, name) : memoryStore() }) });
   }
   return out;
 }
