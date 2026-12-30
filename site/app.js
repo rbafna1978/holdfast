@@ -4,6 +4,7 @@ import { checkPlan, mergeEvent, parseEvent } from "./kit/check-plan.js";
 import { partnerClient } from "./kit/client.js";
 import { journal, vault, withPlanLock } from "./kit/journal.js";
 import { PARTNERS } from "./config.js";
+import { mergeNeeds } from "./needs.js";
 import { windowHolds } from "./window-flow.js";
 export { PARTNERS };
 export const CONTACT = { name: "Demo Guest", email: "guest@example.com" }; // the only contact this demo ever sends
@@ -12,7 +13,7 @@ export const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 const DEFAULT_CONFIRM = "page";
 const FAULTY = "stagecraft_av"; // the site the "Break something" menu acts on
 
-export const App = { event: {}, sites: {}, blocked: new Set(), picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", confirmOn: { page: "page", window: "window" }[new URLSearchParams(location.search).get("confirm")] ?? DEFAULT_CONFIRM, changed: () => {}, confirm: async () => false };
+export const App = { event: {}, needs: null, sites: {}, blocked: new Set(), picks: {}, plan: null, running: false, elsewhere: false, problems: [], fault: "", confirmOn: { page: "page", window: "window" }[new URLSearchParams(location.search).get("confirm")] ?? DEFAULT_CONFIRM, changed: () => {}, confirm: async () => false };
 // The two-visitor demo: ?visitor=2 shares this browser's demo calendar but keeps its own plan, like another person would.
 export const VISITOR = new URLSearchParams(location.search).get("visitor") === "2" ? 2 : 1;
 const PLAN = VISITOR === 2 ? "holdfast-plan-2" : "holdfast-plan", saved = () => journal(localStorage, Date.now, PLAN);
@@ -26,7 +27,7 @@ export function emptyCalendar() { if (App.running || App.plan?.outcome === "unkn
 // The event comes from the visitor: read from their own message by code, or typed into the form. Never from the model.
 // While a plan is booked or not settled, the event is that plan's and stays put.
 export const fixed = () => !!App.plan && App.plan.outcome !== "none";
-export function hear(text) { if (fixed()) return; const { event, clashes } = mergeEvent(App.event, parseEvent(text, today())); replaceEvent(event, clashes); }
+export function hear(text) { if (fixed()) return; App.needs = mergeNeeds(App.needs, text); const { event, clashes } = mergeEvent(App.event, parseEvent(text, today())); replaceEvent(event, clashes); }
 export function setEvent(change) { if (!fixed()) replaceEvent({ ...App.event, ...change }); }
 function replaceEvent(event, problems = []) {
   const before = App.event.date;
@@ -37,6 +38,10 @@ function replaceEvent(event, problems = []) {
   for (const id of Object.keys(PARTNERS)) if (siteOf(id).allowed) read(id);
   App.changed();
 }
+
+// Did the visitor ask for what this site offers? Ticking it on the card, or asking it from the board, counts as asking.
+export const wanted = id => !App.needs || App.needs.includes(id);
+export function want(id) { if (!wanted(id)) App.needs = [...App.needs, id]; }
 
 // Called once per site the visitor allowed on the card. It reads that site's list for the event's date, once.
 export function allowSite(id) { if (App.blocked.has(id)) return; siteOf(id).allowed = true; read(id); }
@@ -79,6 +84,8 @@ export async function propose(args) {
 // the visitor. The book_plan action that follows then only reports what happened.
 let ahead = null;
 export async function proposeForAgent(args) {
+  const extra = args.items.filter(i => PARTNERS[i.partner] && !wanted(i.partner)).map(i => PARTNERS[i.partner].offers);
+  if (extra.length) { ahead = null; App.problems = [extra.map(o => `You didn't ask for ${o}.`).join(" ")]; App.changed(); throw new Error(`Nothing was booked and the visitor was not asked. They did not ask for ${extra.join(" or ")}. Propose the plan again without it.`); }
   if (!await propose(args)) return false;
   if (App.confirmOn === "window") ahead = { args: JSON.stringify(args), result: await bookPlan(args) };
   return true;
@@ -145,7 +152,7 @@ addEventListener("storage", () => { if (!App.elsewhere) return; App.plan = saved
 export const checkAgain = () => recheck(App.plan);
 export const cancelEverything = () => recheck(App.plan, { cancel: true });
 function forget() { disk.clear(App.plan?.id); try { saved().clear(App.plan?.id); } catch { /* nothing was saved */ } App.plan = null; }
-export function startOver() { forget(); Object.assign(App, { sites: {}, picks: {}, event: {}, problems: [] }); App.changed(); }
+export function startOver() { forget(); Object.assign(App, { sites: {}, picks: {}, event: {}, needs: null, problems: [] }); App.changed(); }
 
 export const count = n => (n === 1 ? "the 1 item is" : n === 2 ? "both are" : `all ${n} are`);
 // When the holds of the sites that went silent run out.

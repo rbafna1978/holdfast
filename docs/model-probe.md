@@ -62,6 +62,20 @@ The same page and request, with `nvidia/nemotron-3-ultra-550b-a55b:free` through
 - Other free models (GLM 5.3, Gemma 4 31B, Intellect 4) answered "rate-limited upstream" when tried, so they were not tested.
 - Three finished rounds are too few to say how reliable this model is.
 
+## Asking for only a venue, Dec 29, 2026
+
+A visitor asked the live demo for a venue and was offered a room, food and AV. The no-key demo script always asked all three sites. The real qwen3:8b (thinking off) did the same, so the fix is in the page's code as well as in the agents' instructions. The request was "Book a venue for 45 people on 30th January 2027".
+
+| Version | Rounds | Asked only the hall | Booked by the agent |
+|---|---|---|---|
+| Old instructions, no code check | 4 | 0 | 4, each time all three sites |
+| Final instructions and the code check | 5 | 5 | 1, the hall alone |
+
+- In the other 4 rounds the model stopped before the dialog, for example with "Let me book it for you". Nothing was held at any site. In one of them it said the venue was booked.
+- With the final instructions the usual request for all three was booked correctly in 3 of 3 rounds.
+- Three other wordings were tried and dropped. One asked all three sites again, one broke the usual request (0 of 2), and one booked no venue in 7 rounds.
+- These rounds were watched as they ran, and have no file in `docs/probe/`. The tables above were made with the older instructions.
+
 ## Limits of this test
 
-One request wording, two local models on one computer, 10 rounds per row. Nemotron 3 Ultra has finished only 3 rounds so far. More are planned from Dec 30 to Jan 6.
+Except for the venue test above: one request wording, two local models on one computer, 10 rounds per row. Nemotron 3 Ultra has finished only 3 rounds so far. More are planned from Dec 30 to Jan 6.

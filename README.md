@@ -16,7 +16,7 @@ You type what you need. From there:
 
 1. The **planner** agent asks all three sites what they have. One card shows you the exact question going to each site, and nothing is sent until you agree.
 2. Each site's own agent answers from its own data. The planner picks options and the **booker** agent proposes a plan.
-3. Code checks the plan before you see it: the date, room for everyone, your budget, and that each option and price is real. A plan that fails is stopped and the page says why.
+3. Code checks the plan before you see it: that you asked for each part, the date, room for everyone, your budget, and that each option and price is real. A plan that fails is stopped and the page says why.
 4. One dialog lists every site, item and price. If you confirm, code (not the model) asks every site to hold its part, and books only when all of them are holding.
 
 ```mermaid
@@ -123,6 +123,8 @@ The page does the booking, so no server finishes it for you.
 - For a moment between the first confirm and the last, some sites are booked and others aren't. Holdfast repairs that, and it can't prevent it.
 - The three sites are mine and share one database. A real booking site would have to add the contract itself. One that needs sign-in or payment would need its own window.
 - The model has to be good at calling tools. The 3B model I tested can't do it.
+- Ask for only a room, and Holdfast books only a room. If an agent wants to ask a site you didn't mention, that site starts unticked on the card. This goes by a list of English words, so it can miss an unusual one, and then you tick the site yourself.
+- With only one site to book, the 8B model often stops before opening the dialog: it did so in 4 of 5 tries. You can finish from the board. [Details](docs/model-probe.md).
 - The page and the "Page check" wording rules are in English only.
 
 ## Measured results

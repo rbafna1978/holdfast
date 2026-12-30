@@ -5,7 +5,7 @@ import { ASK, AT_ONCE, DATE, GOOD, SITES, closeMidConfirm, cutConfirms, launch, 
 import "./window-flow.mjs";
 import "./failures.mjs";
 import "./setup-failures.mjs";
-let servers;
+let servers; const VENUE = "Book a venue for 60 people on Friday 12 February 2027.";
 before(async () => { [servers] = await Promise.all([start(), launch()]); });
 after(async () => { await quit(); await Promise.all(Object.values(servers).map(s => s.close())); });
 const swap = (partner, change) => ({ ...GOOD, items: GOOD.items.map(i => (i.partner === partner ? { ...i, ...change } : i)) });
@@ -25,6 +25,27 @@ describe("the page", { concurrency: AT_ONCE }, () => {
   it("an unticked partner is not contacted", { script: model({ plan: null }) }, async v => {
     await v.say(ASK); await v.page.locator(".ask-card label", { hasText: "Larkspur" }).locator("input").uncheck(); await v.consent(); await v.settled();
     assert.ok(v.sent.length); assert.ok(!v.sent.some(s => s.site === "larkspur_catering"));
+  });
+  it("only a venue: one site is asked, one item is proposed, and one is booked", {}, async v => {
+    await v.say("Book a venue for 45 people on 30th January 2027"); const card = v.page.locator(".ask-card"); await card.waitFor(); assert.match(await card.innerText(), /Riverside Hall/); assert.doesNotMatch(await card.innerText(), /Larkspur|Stagecraft/);
+    await v.consent(); await v.page.locator("dialog[open]").waitFor(); assert.match(await v.text("dialog[open]"), /Garden room[\s\S]*Total \$180/); await v.confirm(); await v.outcome("booked"); await v.settled();
+    assert.deepEqual(await v.truth(), ["booked"]); assert.ok(v.sent.every(s => s.site === "riverside_hall"), "the other sites heard nothing");
+  });
+  it("a model that asks and books more than was asked for: the extra sites start unticked, and its plan is stopped", { script: model() }, async v => {
+    await v.say(VENUE); const card = v.page.locator(".ask-card"); await card.waitFor(); assert.deepEqual(await card.locator("label:not(.again) input").evaluateAll(l => l.map(i => i.checked)), [true, false, false]); assert.match(await card.innerText(), /You didn't ask for food/);
+    await v.consent(); await v.settled(); assert.equal(v.n.dialogs, 0); assert.equal(await v.page.locator("dialog[open]").count(), 0); assert.match(await v.text("#problems"), /You didn't ask for food\. You didn't ask for sound and projection\./); none(v); assert.ok(v.sent.every(s => s.site === "riverside_hall"));
+  });
+  it("ticking an extra site means the visitor wants it after all", { script: model() }, async v => {
+    await v.say(VENUE); const card = v.page.locator(".ask-card"); await card.waitFor(); for (const l of ["Larkspur", "Stagecraft"]) await card.locator("label", { hasText: l }).locator("input").check();
+    await v.consent(); await v.confirm(); await v.outcome("booked"); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
+  });
+  it("the visitor's own choice on the board is never questioned", { script: model({ plan: null }) }, async v => {
+    await v.say(VENUE); await v.consent(); await v.settled(); await v.page.click("#ask"); await v.consent(); await v.page.getByRole("radio", { name: /^Hot buffet/ }).check(); await v.page.click("#book"); await v.confirm(); await v.outcome("booked"); assert.deepEqual(v.writes("hold_slot").map(s => s.site), ["larkspur_catering"]);
+  });
+  it("a browser that darkens light pages leaves this one alone, also while a long message is typed", {}, async v => {
+    const cdp = await v.ctx.newCDPSession(v.page); await cdp.send("Emulation.setAutoDarkModeOverride", { enabled: true }); await v.page.fill("#ns-input", "a message longer than its box ".repeat(9));
+    const shot = (await v.page.locator("#ns-input").screenshot()).toString("base64"), dark = await v.page.evaluate(async src => { const i = new Image(); i.src = `data:image/png;base64,${src}`; await i.decode(); const c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const d = c.getImageData(0, 0, i.width, i.height).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] < 128) n++; return n / (d.length / 4); }, shot);
+    assert.ok(dark < .3, `${Math.round(dark * 100)}% of the box is dark`);
   });
   it("the dialog shows each origin, item, date, price and the total, then sends exactly those", { script: model() }, async v => {
     await v.say(ASK); await v.consent(); const text = await (await v.dialog()).innerText();

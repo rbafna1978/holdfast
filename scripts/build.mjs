@@ -51,7 +51,7 @@ async function partner(site) {
 }
 async function holdfast() {
   const out = `${DIST}/site`, pub = `${out}/public`, url = p => `${origins[p.id]}/${p.id}`; empty(out); mkdirSync(pub, { recursive: true });
-  for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "claims.js", "site.js", "site-actions.js", "window-flow.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
+  for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "claims.js", "needs.js", "site.js", "site-actions.js", "window-flow.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
   for (const f of ["coordinator.js", "check-plan.js", "client.js", "journal.js"]) cpSync(`kit/${f}`, `${pub}/kit/${f}`);
   writeFileSync(`${pub}/config.js`, `export const PARTNERS = ${JSON.stringify(Object.fromEntries(PARTNERS.map(p => [p.id, { label: p.label, offers: p.offers, origin: origins[p.id] }])))};\nexport const FAULTS = ${JSON.stringify(FAULTS)};\n`);
   const headers = await agentSite(out, { name: "holdfast", label: "Holdfast", description: "Holdfast books a room, food and AV from three sites: all of it, or none of it.", peers: PARTNERS.map(p => origins[p.id]), labels: Object.fromEntries(PARTNERS.map(p => [url(p), p.label])), module: "./site-actions.js", actions: ["get_plan", "book_plan"],
@@ -59,7 +59,7 @@ async function holdfast() {
     router: { base_url: `${origins.site}/api/llm`, mock: true, byok_router: "https://api.otari.ai/api/v1" },
     agents: [{ name: "planner", function: { description: "Plans an event across three booking sites.", parameters: request }, instructions: planner, tools: [...PARTNERS.map(url), "booker", "website_get_plan"] },
       { name: "booker", function: { description: "Proposes the plan to the visitor and books it, all or nothing. Nothing is booked until this is called. Give the date and, for each site, its tool name, the exact option name and the exact price.", parameters: request }, instructions: booker, tools: ["website_book_plan", "website_get_plan"] }] });
-  cpSync("site/api/llm.js", `${out}/api/llm.js`); cpSync("kit/check-plan.js", `${out}/kit/check-plan.js`); json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" } });
+  cpSync("site/api/llm.js", `${out}/api/llm.js`); cpSync("site/needs.js", `${out}/needs.js`); cpSync("kit/check-plan.js", `${out}/kit/check-plan.js`); json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" } });
   // The visitor may use any AI provider over https, so connect-src allows https. Scripts come only from this site.
   const csp = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' ${PARTNERS.map(p => origins[p.id]).join(" ")}; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
   json(`${out}/vercel.json`, { rewrites: [{ source: "/api/llm/chat/completions", destination: "/api/llm" }], headers: [...headers, ...["/", "/index.html"].map(source => ({ source, headers: [{ key: "Content-Security-Policy", value: csp }] }))] });
