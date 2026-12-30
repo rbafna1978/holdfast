@@ -32,7 +32,7 @@ Question: do local models follow Holdfast's flow, and do they ask the three site
 
 ## Prompt 1: second run, on the real page, Dec 28, 2026
 
-Same day, same computer, same request, 10 rounds per model. This run used the finished page with its board, the three partner sites and the current instructions, which no longer contain an example made of real options. If the agent opened no booking dialog, the probe acted as a visitor who books from the board. Code: `scripts/probe.mjs`. Raw results: the two `.page.json` files in `docs/probe/`.
+Same day, same computer, same request, 10 rounds per model. This run used the finished page with its board, the three partner sites and prompt 1, which no longer contains an example made of real options. If the agent opened no booking dialog, the probe acted as a visitor who books from the board. Code: `scripts/probe.mjs`. Raw results: `llama3-2-3b.page.json` and `qwen3-8b.page.json` in `docs/probe/`.
 
 | Model | Asked all 3 sites in the first step | Agent booked correctly | Booked from the board instead | Said "booked" when nothing was | Seconds until the agent finished |
 |---|---|---|---|---|---|
