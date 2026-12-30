@@ -77,7 +77,7 @@ for (const id of IDS) test(`built ${id}: says it is a demo, leaks no setting, an
 });
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 test("the endpoints as built load, answer, and clean up", async () => {
-  const hadUrl = process.env.DATABASE_URL, real = globalThis.fetch, sent = []; process.env.DATABASE_URL ??= "postgresql://u@db.test/x";
+  const hadUrl = process.env.DATABASE_URL, real = globalThis.fetch, sent = []; process.env.DATABASE_URL ||= "postgresql://u@db.test/x";
   globalThis.fetch = async (_, o) => { sent.push(String(o.body)); return Response.json({ command: "DELETE", rowCount: 0, rows: [], fields: [] }); };
   try {
     for (const id of IDS) {
