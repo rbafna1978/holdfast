@@ -143,11 +143,11 @@ The agents need a model that is good at calling tools. I gave each model the sam
 
 In 10 rounds of 20 simultaneous requests for the same slot, exactly 1 was held in every round. The other 19 were told "Just taken".
 
-How it was measured, on Dec 29, 2026:
+How it was measured, on Dec 29, 2026, with the hold code that is in this repository:
 
 - One Node process on a laptop sent all 20 requests at once with `Promise.all`, each with its own request ID. It used a new calendar for each round.
 - Each request went through the same handler the booking sites use, to a Neon Postgres database (free plan, over HTTPS).
-- The slowest round took 548 ms for all 20.
+- The slowest round took 2,010 ms for all 20. An earlier run that day, with the same code and the same result, had a slowest round of 548 ms.
 - New requests at one site wait in line in the database, and a unique index there ([schema.sql](kit/schema.sql)) keeps a slot from being held twice.
 
 This measures the handler and the database. It is not a load test of the deployed sites.
