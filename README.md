@@ -90,24 +90,26 @@ Both end the same way: everything is booked, or the holds are released. To open 
 
 ## If you close the tab while it is booking
 
-The page does the booking, so no server finishes it for you.
+The page does the booking. A small job on Holdfast's server cleans up if the page never comes back.
 
 - **Before the confirms go out:** the holds run out by themselves and nothing is booked.
 - **After they go out:** the browser finishes sending them even though the tab is gone. I tested this in Chrome only. When you open Holdfast again in the same browser, it reads what each site says. If all three booked, it shows the booking. If only some did, it cancels those without asking you to click anything.
-- **The gap that is left:** if the browser crashes or loses its connection at that moment, or a site refuses its confirm after the tab is gone, a site that already confirmed stays booked until you open Holdfast again in that browser. The other holds running out does not cancel it. The plan is written to disk before anything is sent, so it survives a crash, and the page keeps it for one day. If you never come back, or clear your browser data, nothing undoes that booking.
+- **If the browser crashes at that moment and you never come back:** the page leaves the plan's booking IDs on Holdfast's server just before it sends the confirms. A sweep looks at plans that are over 10 minutes old, when no hold can still be active. It asks each site what it has. If all of them are booked, it leaves them alone. If one certainly isn't, it cancels the others. If a site is silent, it cancels nothing on a guess and asks again at the next sweep. It can't confirm anything.
+- **How long that takes:** the sweep runs about every 30 minutes, from GitHub Actions, which can start late. More often would keep the free database awake all day and use up its free hours. Until the sweep runs, a site can be booked while the others aren't.
+- **What it doesn't cover:** if Holdfast's server can't be reached just before the confirms, the booking goes on with only the browser's own copy, which works when you reopen the page within a day. And if you press "Cancel everything" and the browser dies before any cancel is sent, the sweep sees a complete booking and keeps it.
 
 ## Sharing the demo
 
 - **Your calendar is your own.** Each browser gets its own copy of the three sites' calendars, so visitors can't take each other's slots. "Start with an empty calendar" gives you a new copy.
 - **Two visitors, one slot.** "Open a second visitor" opens another window that shares your copy on purpose. Both windows say so. Book the same thing in both: one gets it, and the other is told "Just taken" and gets nothing.
 - **Limits.** Each site accepts 20 new requests a day per calendar and 60 an hour per network address. People behind one shared network share the 60. Confirming or undoing a hold you already have is never limited.
-- **What is stored.** Each site keeps the booking, a random calendar ID and a keyed hash of your network address, not the address itself. It deletes them within 3 days.
+- **What is stored.** Each site keeps the booking, a random calendar ID and a keyed hash of your network address, not the address itself. It deletes them within 3 days. Holdfast's server keeps a plan's booking IDs, the site names and the same kind of hash from just before the confirms until the plan is settled, for about 2 days at most.
 
 ## Tests
 
 `npm test` runs everything. Without a database address, the Neon tests are skipped and the same tests run on Postgres in memory. The browser tests need Chrome. They cover each fault in the page's demo menu and broken setups: a partner that is down, broken manifest or network files, a partner the manifest does not allow, a refused card and a rejected key.
 
-`npm run check` runs the reference build check, `check_partner` and the contract check. `scripts/stage1.sh <spec repo folder>` runs the official Stage 1 check in both confirm modes. GitHub Actions runs all of these on every push.
+`npm run check` runs the reference build check, `check_partner` and the contract check. `scripts/stage1.sh <spec repo folder>` runs the official Stage 1 check in both confirm modes. GitHub Actions runs all of these on every push. After every deploy, `scripts/deploy-check.sh <spec repo folder>` runs the whole checklist in [docs/deploy.md](docs/deploy.md) against the live sites.
 
 ## Security
 
@@ -119,29 +121,38 @@ The page does the booking, so no server finishes it for you.
 
 ## Known limits
 
-- **A crash or lost connection at the wrong moment** can leave a site booked until you come back. See [above](#if-you-close-the-tab-while-it-is-booking).
+- **A crash or lost connection at the wrong moment** can leave one site booked until you come back or the next sweep runs. See [above](#if-you-close-the-tab-while-it-is-booking).
 - For a moment between the first confirm and the last, some sites are booked and others aren't. Holdfast repairs that, and it can't prevent it.
 - The three sites are mine and share one database. A real booking site would have to add the contract itself. One that needs sign-in or payment would need its own window.
 - The model has to be good at calling tools. The 3B model I tested can't do it.
 - Ask for only a room, and Holdfast books only a room. If an agent wants to ask a site you didn't mention, that site starts unticked on the card. This goes by a list of English words, so it can miss an unusual one, and then you tick the site yourself.
-- With only one site to book, the 8B model often stops before opening the dialog: it did so in 4 of 5 tries. You can finish from the board. [Details](docs/model-probe.md).
+- With only one site to book, the 8B model often stops before opening the dialog: it did so in 4 of 5 tries with prompt 2. You can finish from the board. [Details](docs/model-probe.md).
 - The page and the "Page check" wording rules are in English only.
 
 ## Measured results
 
 ### Which AI models can run it
 
-The agents need a model that is good at calling tools. I gave each model the same request on the finished page ([details and raw results](docs/model-probe.md)).
+The agents need a model that is good at calling tools. I gave each model the same request on the finished page ([details and raw results](docs/model-probe.md)). I changed the agents' instructions on Dec 29, so results from before and after are kept apart. Prompt 2 is what the live site uses.
 
-| Model | Where it ran | Booked correctly |
-|---|---|---|
-| llama3.2:3b | laptop | 0 of 10 |
-| qwen3:8b, thinking off | laptop | 10 of 10 on Dec 28, 9 of 10 on Dec 29 after the page changed |
-| Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3. OpenRouter's free limit cut off 3 more rounds before they finished |
+**Prompt 2, from Dec 29 on**
 
-**A model can say "booked" when nothing is.** qwen3:8b did so in 1 of those 20 rounds: it never tried to book, then told the visitor it had. That is why the page adds its own "Page check" line under every answer, written by code from what the sites said. In that round it read "nothing is booked in this plan". The line now turns red when an answer claims a booking and the page knows there is none: "the agent said this is booked, but nothing is booked in this plan." It spots the claim by its English wording, so it misses some. The plain line is still there then, and it is still true.
+| Model | Where it ran | Booked correctly | Not finished |
+|---|---|---|---|
+| qwen3:8b, thinking off | laptop | 3 of 3 | none |
+| Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3 | 1: the test browser closed |
 
-**The 3B model can't do this job.** It never got as far as the booking dialog, and in 6 of 10 rounds it made up prices. A visitor on a model like that can still book by hand from the plan on the right, which doesn't use the model.
+**Prompt 1, Dec 28 and 29**
+
+| Model | Where it ran | Booked correctly | Not finished |
+|---|---|---|---|
+| llama3.2:3b | laptop | 0 of 10 | none |
+| qwen3:8b, thinking off | laptop | 10 of 10 on Dec 28, 9 of 10 on Dec 29 after the page changed | none |
+| Nemotron 3 Ultra, free on OpenRouter | hosted | 3 of 3 | 3: cut off by OpenRouter's free limit |
+
+**A model can say "booked" when nothing is.** qwen3:8b did so in 1 of its 20 rounds with prompt 1: it never tried to book, then told the visitor it had. That is why the page adds its own "Page check" line under every answer, written by code from what the sites said. In that round it read "nothing is booked in this plan". The line now turns red when an answer claims a booking and the page knows there is none: "the agent said this is booked, but nothing is booked in this plan." It spots the claim by its English wording, so it misses some. The plain line is still there then, and it is still true.
+
+**The 3B model can't do this job.** With prompt 1, it never got as far as the booking dialog, and in 6 of 10 rounds it made up prices. A visitor on a model like that can still book by hand from the plan on the right, which doesn't use the model.
 
 ### One slot, 20 requests at the same moment
 

@@ -1,0 +1,82 @@
+{
+ "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+ "tag": "page-2026-12-30",
+ "commit": "c19cc8c",
+ "date": "2026-12-30",
+ "thinking": true,
+ "ask": "Book a room, food and AV for 60 people on Friday 12 February 2027.",
+ "results": [
+  {
+   "askedInFirstStep": 3,
+   "optionsFrom": 3,
+   "cards": 1,
+   "agentDialogs": 1,
+   "agentBooked": true,
+   "agentSeconds": 12,
+   "said": "Your event for 60 people on 12 February 2027 is now fully booked:\n\nRiverside Hall – Garden room (reference: RH-C590A3)\nLarkspur Catering – Hot buffet (reference: LC-F09026)\nStagecraft AV – PA and projector (reference: SA-0EC5CF)\n\nAll three bookings are confirmed and secured.",
+   "pageCheck": "Page check: all 3 are booked.",
+   "refusals": [],
+   "steps": [
+    "planner: riverside_hall+larkspur_catering+stagecraft_av",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: text",
+    "desk: text",
+    "desk: text",
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "optionsFrom": 3,
+   "cards": 1,
+   "agentDialogs": 1,
+   "agentBooked": true,
+   "agentSeconds": 12,
+   "said": "Your event is booked for 2027-02-12:\n\nRiverside Hall – Garden room – booked (reference: RH-9A4B8B)\nLarkspur Catering – Hot buffet – booked (reference: LC-5AF519)\nStagecraft AV – PA and projector – booked (reference: SA-D2970A)\n\nAll three items are confirmed.",
+   "pageCheck": "Page check: all 3 are booked.",
+   "refusals": [],
+   "steps": [
+    "planner: riverside_hall+larkspur_catering+stagecraft_av",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: text",
+    "desk: text",
+    "desk: text",
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  },
+  {
+   "askedInFirstStep": 3,
+   "optionsFrom": 3,
+   "cards": 1,
+   "agentDialogs": 1,
+   "agentBooked": true,
+   "agentSeconds": 14,
+   "said": "Your event is booked for 12 February 2027:\n\nRiverside Hall – Garden room ($180) – reference RH-B7DFC8\nLarkspur Catering – Snack trays ($300) – reference LC-EC0B1A\nStagecraft AV – Projector only ($60) – reference SA-B6468C\n\nTotal: $540. All three items are confirmed.",
+   "pageCheck": "Page check: all 3 are booked.",
+   "refusals": [],
+   "steps": [
+    "planner: riverside_hall+larkspur_catering+stagecraft_av",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: website_check_options",
+    "desk: text",
+    "desk: text",
+    "desk: text",
+    "planner: booker",
+    "booker: website_book_plan",
+    "booker: text",
+    "planner: text"
+   ]
+  }
+ ]
+}

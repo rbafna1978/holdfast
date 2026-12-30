@@ -1,9 +1,13 @@
 // Plays a visitor on the deployed sites: a plain booking, a booking in the sites' own windows, every demo fault, and
-// tabs closed or killed while confirming. It adds up to 12 rows at each site, of the 60 an hour that one network may add.
+// tabs closed or killed while confirming. It adds up to 13 rows at each site, of the 60 an hour that one network may add.
+// scripts/deploy-check.sh runs it with everything else in docs/deploy.md.
 // Usage: HOLDFAST_TARGET=live node --test --test-name-pattern='^live|the site is down|takes the slot first|reply is lost|^silent, then|^one window and|after 1 of 3 confirms' scripts/live-check.mjs
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { ASK, launch, quit, visit } from "../test/browser/driver.mjs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ASK, cutConfirms, kill, launch, profile, quit, tried, visit } from "../test/browser/driver.mjs";
 if (process.env.HOLDFAST_TARGET !== "live") throw new Error("Set HOLDFAST_TARGET=live");
 before(launch); after(quit);
 test("live: the no-key demo books all three from one sentence", async () => {
@@ -19,5 +23,16 @@ test("live: a tab closed as the confirms go out still ends all or nothing", asyn
   const v = await visit(); await v.page.evaluate(() => { const send = window.fetch; window.fetch = (u, o) => { if (/"confirm_slot"/.test(o?.body)) window.sent = true; return send(u, o); }; });
   await v.say(ASK); await v.consent(); await v.confirm(); await v.page.waitForFunction(() => window.sent); await v.page.close(); await new Promise(r => setTimeout(r, 3000));
   assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]); await v.close();
+});
+// Real time and real rows: the plan has to be 10 minutes old before a sweep may touch it. The GitHub job may get there first.
+test("real crash: Chrome is killed after 1 of 3 confirms, and the live sweep releases that booking", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "holdfast-")), ctx = await profile(dir), sweep = async () => (await fetch(`${JSON.parse(readFileSync("origins.json", "utf8")).live.site}/api/sweep`)).json();
+  try {
+    const v = await visit({ context: ctx }); await cutConfirms(v, 1); await v.say(ASK); await v.consent(); await v.confirm(); await tried(v, 1); kill(dir); await ctx.close().catch(() => {}); const from = Date.now();
+    assert.deepEqual((await v.truth()).sort(), ["booked", "held", "held"]); await sweep(); assert.deepEqual((await v.truth()).sort(), ["booked", "held", "held"], "too early");
+    await new Promise(r => setTimeout(r, 570_000)); assert.ok((await v.truth()).includes("booked"), "still orphaned after 9.5 minutes");
+    await new Promise(r => setTimeout(r, 40_000)); console.log("sweep:", JSON.stringify(await sweep()), `${Math.round((Date.now() - from) / 1000)} s after the crash`);
+    assert.deepEqual((await v.truth()).sort(), ["expired", "expired", "released"]);
+  } finally { await ctx.close().catch(() => {}); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
 });
 await import("../test/browser/failures.mjs"); await import("../test/browser/window-flow.mjs");

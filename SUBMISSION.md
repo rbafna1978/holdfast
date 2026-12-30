@@ -59,12 +59,12 @@ Each browser gets its own copy of the calendars, so you won't run into another j
 
 ### What it can't do
 
-If your browser crashes or loses its connection at the exact moment of confirming, a site can stay booked until you open Holdfast again. Fixing that fully would need a server that keeps working after the page is gone. The full list is in the README.
+If your browser crashes at the exact moment of confirming, one site can be booked while the others aren't. A job on the server finds those plans and cancels what's left, but it only runs about every 30 minutes, so it isn't instant. The full list is in the README.
 
 ### Results
 
-- qwen3:8b on a laptop booked correctly in 19 of 20 rounds on the finished page.
-- Nemotron 3 Ultra, free on OpenRouter: 3 of 3 finished rounds. 3 more were cut off by the free limit. [update after Jan 6]
+- With the instructions the live site uses now (since Dec 29), Nemotron 3 Ultra, free on OpenRouter, booked correctly in 3 of 3 finished rounds. 1 more did not finish. [update after Jan 6]
+- With the earlier instructions, qwen3:8b on a laptop booked correctly in 19 of 20 rounds.
 - 20 requests for one slot at the same moment, 10 times over: one got it every time.
 
 ### Keywords

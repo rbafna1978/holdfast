@@ -14,7 +14,7 @@ Deployed on Dec 29, 2026. The addresses are under `live` in `origins.json`, and 
 ## Deploy
 
 1. Create four empty Vercel projects with the names in `origins.json`. If a name is taken, change `origins.json` to the address Vercel gave and commit that.
-2. Set `DATABASE_URL` as a sensitive production variable on the three partner projects only. Rishit pastes it. Holdfast itself needs no secret.
+2. Set `DATABASE_URL` as a sensitive production variable on all four projects. Rishit pastes it. Holdfast uses it only for `/api/plans` and `/api/sweep`. Without it, those two fail and the rest of the page works.
 3. `node scripts/build.mjs live`. It writes to `dist-live/`, which the tests never touch.
 4. In each `dist-live/<name>/` folder: `vercel link`, then `vercel deploy --prod`. Partners first, Holdfast last.
 
@@ -22,11 +22,15 @@ A rate-limit rule in Vercel's firewall is optional. Hobby allows one per project
 
 ## Check from outside
 
+**After every deploy, all of it:** `scripts/deploy-check.sh <spec repo folder>`. It takes about 20 minutes and can run once an hour. The only item it leaves out is looking up the daily jobs in Vercel.
+
 - [x] The official Stage 1 check passes on the live address, plain and with `?confirm=window`.
 - [x] `check_partner.mjs` passes for each partner, with Holdfast's live address as `--origin`.
 - [x] A booking confirmed in a site's own window works. This proves the partner accepts its own page behind Vercel's proxy.
 - [x] `/api/purge` answers 204 on each partner, and Vercel lists its daily cron job.
 - [x] Every demo fault run once, results written down. The command is at the top of `scripts/live-check.mjs`.
+- [ ] Chrome killed after 1 of 3 confirms and never reopened: the live sweep releases that booking.
+- [ ] The `Sweep` job in GitHub Actions has run by itself and succeeded.
 - [x] The first request after a quiet spell is answered within 4 seconds. Neon sleeps after 5 minutes, and the page gives up on a slow site after 4 seconds and offers to ask again.
 - [x] **Last, and once an hour at most:** `kit/check-contract.mjs` passes for each partner. One run uses 42 of the 60 new requests an hour that a partner allows one network, so a second run fails for that reason alone.
 - [x] The page works in a private window with no Vercel login. If it asks for one, turn off Deployment Protection for production.
