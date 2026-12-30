@@ -2,6 +2,8 @@
 
 All of it gets booked, or none of it.
 
+**Try it:** [holdfast-events.vercel.app](https://holdfast-events.vercel.app). No login and no key needed. The three demo booking sites are [Riverside Hall](https://holdfast-riverside-hall.vercel.app), [Larkspur Catering](https://holdfast-larkspur-catering.vercel.app) and [Stagecraft AV](https://holdfast-stagecraft-av.vercel.app).
+
 A student club needs a room, food and AV for the same night. Holdfast's agents ask three separate booking sites what they have, choose a plan that fits, and book all three only once every site is holding its part. If one says no, the others are released.
 
 The three booking sites are made up. I built them for this project, with sample data, and nothing you book on them is real.

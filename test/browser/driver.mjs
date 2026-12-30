@@ -4,10 +4,11 @@ import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { availableParallelism } from "node:os";
-const ORIGINS = JSON.parse(readFileSync("origins.json", "utf8")).local;
+// scripts/live-check.mjs plays the same visits on the deployed sites.
+const TARGET = process.env.HOLDFAST_TARGET ?? "local", ORIGINS = JSON.parse(readFileSync("origins.json", "utf8"))[TARGET];
 export const SITES = Object.keys(ORIGINS).filter(k => k !== "site");
 // Each visit runs a whole page with its agents. More of them than processors, and all of them miss their timeouts.
-export const AT_ONCE = Math.min(8, availableParallelism()), PATIENCE = process.env.CI ? 15_000 : 5000;
+export const AT_ONCE = Math.min(8, availableParallelism()), PATIENCE = process.env.CI || TARGET === "live" ? 15_000 : 5000;
 export const DATE = "2027-02-12", ASK = "Book a room, food and AV for 60 people on Friday 12 February 2027.";
 export const GOOD = { date: DATE, items: [{ partner: "riverside_hall", item: "Main room", price: 240 }, { partner: "larkspur_catering", item: "Hot buffet", price: 540 }, { partner: "stagecraft_av", item: "PA and projector", price: 130 }] };
 let browser; export const launch = async () => { browser ??= await chromium.launch({ channel: "chrome", headless: true }); }, quit = () => browser?.close();

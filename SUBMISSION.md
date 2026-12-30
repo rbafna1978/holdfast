@@ -6,7 +6,7 @@ Draft for Rishit to edit, record and submit. Items marked **[after deploy]** can
 
 - **Name:** Holdfast
 - **Tagline:** Book a room, food and AV from three sites at once. All of it gets booked, or none of it.
-- **Live site:** [after deploy]
+- **Live site:** https://holdfast-events.vercel.app
 - **Code:** https://github.com/rbafna1978/holdfast [after it is public]
 - **Video:** [after recording]
 - **Built with:** JavaScript, HTML, CSS, Node.js, MCP, Neon, Postgres, Vercel, Playwright, GitHub Actions
@@ -112,8 +112,8 @@ Rules read on Dec 22, 2026. Devpost blocked my automated recheck on Dec 29, so *
 |---|---|
 | Submitted by Jan 11, 2027, 8:00 AM PT (plan: Jan 10) | Rishit |
 | You are the age of majority where you live, and not in an excluded place | Rishit confirms |
-| Public URL that serves `agent-manifest.json` | after deploy |
-| Official Stage 1 check passes on that URL | passes locally, after deploy for live |
+| Public URL that serves `agent-manifest.json` | yes: https://holdfast-events.vercel.app/agent-manifest.json |
+| Official Stage 1 check passes on that URL | yes, Dec 29, in both confirm modes. It skipped the real model request, because no key was set |
 | A public JSON file describes the agent network, and a runtime runs it in the browser | done |
 | Visitors can enter their own key, and it never reaches our servers | done |
 | Demo mode without a key still runs the agent network | done |
@@ -128,4 +128,4 @@ Rules read on Dec 22, 2026. Devpost blocked my automated recheck on Dec 29, so *
 | No third-party trademarks or copyrighted music in the video | Rishit |
 | At least one screenshot | after deploy |
 | Extra tools for the community described and linked | drafted, link after the repo is public |
-| Free to use, no login, live until Jan 18, 5:00 PM PT | after deploy |
+| Free to use, no login, live until Jan 18, 5:00 PM PT | live since Dec 29, free, no login. Keep it up until then |

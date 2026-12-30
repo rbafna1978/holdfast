@@ -1,0 +1,19 @@
+// Plays a visitor on the deployed sites: a plain booking, a booking in the sites' own windows, every demo fault, and
+// tabs closed or killed while confirming. It adds 11 rows at each site, of the 60 an hour that one network may add.
+// Usage: HOLDFAST_TARGET=live node --test --test-name-pattern='^live|the site is down|takes the slot first|reply is lost|^silent, then|^one window and|after 1 of 3 confirms' scripts/live-check.mjs
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { ASK, launch, quit, visit } from "../test/browser/driver.mjs";
+if (process.env.HOLDFAST_TARGET !== "live") throw new Error("Set HOLDFAST_TARGET=live");
+before(launch); after(quit);
+test("live: the no-key demo books all three from one sentence", async () => {
+  const v = await visit(), from = Date.now(); await v.say(ASK); await v.consent(); await v.page.locator("dialog[open]").waitFor(); const text = await v.text("dialog[open]"); await v.confirm(); await v.outcome("booked"); const took = Date.now() - from; await v.settled();
+  assert.match(text, /60 people/); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]); assert.match(await v.text(".page-check"), /all 3 are booked/); assert.deepEqual(v.errors, []); assert.deepEqual(v.n, { cards: 1, dialogs: 1, windows: 0, clicks: 2 });
+  console.log(`From the request to all booked: ${took} ms, with the clicks made at once`); await v.close();
+});
+test("live: a tab closed as the confirms go out still ends all or nothing", async () => {
+  const v = await visit(); await v.page.evaluate(() => { const send = window.fetch; window.fetch = (u, o) => { if (/"confirm_slot"/.test(o?.body)) window.sent = true; return send(u, o); }; });
+  await v.say(ASK); await v.consent(); await v.confirm(); await v.page.waitForFunction(() => window.sent); await v.page.close(); await new Promise(r => setTimeout(r, 3000));
+  assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]); await v.close();
+});
+await import("../test/browser/failures.mjs"); await import("../test/browser/window-flow.mjs");

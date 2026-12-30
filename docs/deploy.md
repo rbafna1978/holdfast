@@ -2,14 +2,14 @@
 
 Four Vercel projects on the free Hobby plan, one Neon database on the free plan. Stop if any step asks for a card.
 
-The addresses under `live` in `origins.json` are planned names. Vercel gives each project its real address, so check them before building.
+Deployed on Dec 29, 2026. The addresses are under `live` in `origins.json`, and the results are at the end of this page.
 
 ## Before
 
-- [ ] CI is green on the commit being deployed, and the working tree is clean.
-- [ ] The second code review's findings are fixed or listed in the README.
-- [ ] Rishit has said yes to: making the repository public, logging in to Vercel, creating the four projects.
-- [ ] `node kit/setup-db.mjs` has run on the live database. It is safe to run again.
+- [x] CI is green on the commit being deployed, and the working tree is clean.
+- [x] The second code review's findings are fixed or listed in the README.
+- [x] Rishit has said yes to: making the repository public, logging in to Vercel, creating the four projects.
+- [x] `node kit/setup-db.mjs` has run on the live database. It is safe to run again.
 
 ## Deploy
 
@@ -22,17 +22,42 @@ A rate-limit rule in Vercel's firewall is optional. Hobby allows one per project
 
 ## Check from outside
 
-- [ ] The official Stage 1 check passes on the live address, plain and with `?confirm=window`.
-- [ ] `check_partner.mjs` passes for each partner, with Holdfast's live address as `--origin`.
-- [ ] A booking confirmed in a site's own window works. This proves the partner accepts its own page behind Vercel's proxy.
-- [ ] `/api/purge` answers 204 on each partner, and Vercel lists its daily cron job.
-- [ ] Every demo fault run once, results written down.
-- [ ] The first request after a quiet hour is answered within 4 seconds. Neon sleeps after 5 minutes, and the page gives up on a slow site after 4 seconds and offers to ask again.
-- [ ] **Last, and once an hour at most:** `kit/check-contract.mjs` passes for each partner. One run uses 42 of the 60 new requests an hour that a partner allows one network, so a second run fails for that reason alone.
-- [ ] The page works in a private window with no Vercel login. If it asks for one, turn off Deployment Protection for production.
+- [x] The official Stage 1 check passes on the live address, plain and with `?confirm=window`.
+- [x] `check_partner.mjs` passes for each partner, with Holdfast's live address as `--origin`.
+- [x] A booking confirmed in a site's own window works. This proves the partner accepts its own page behind Vercel's proxy.
+- [x] `/api/purge` answers 204 on each partner, and Vercel lists its daily cron job.
+- [x] Every demo fault run once, results written down. The command is at the top of `scripts/live-check.mjs`.
+- [x] The first request after a quiet spell is answered within 4 seconds. Neon sleeps after 5 minutes, and the page gives up on a slow site after 4 seconds and offers to ask again.
+- [x] **Last, and once an hour at most:** `kit/check-contract.mjs` passes for each partner. One run uses 42 of the 60 new requests an hour that a partner allows one network, so a second run fails for that reason alone.
+- [x] The page works in a private window with no Vercel login. If it asks for one, turn off Deployment Protection for production.
 
 ## Going back
 
 Roll back if a check above fails and the cause isn't clear within 15 minutes, or if a booking ends with some sites booked and the page doesn't say so. In Vercel, open the project's previous deployment and choose Instant Rollback. The first deployment has nothing to go back to, so there you fix and deploy again. The database needs no rollback: demo rows are deleted after a day.
 
 Leave the site alone from Jan 11, 8:00 AM PT to Jan 18, 5:00 PM PT, while judges use it, unless it is broken.
+
+## Results, Dec 29, 2026
+
+Run from a laptop against the live addresses, on commit `01cd411`.
+
+| Check | Result |
+| --- | --- |
+| `check_site.mjs`, plain and `?confirm=window` | pass, pass. The real model request was skipped, because no Otari key was set |
+| `check_partner.mjs` with Holdfast as `--origin` | OK for all 3 |
+| `check-contract.mjs` | 22 of 22 tests for each of the 3 |
+| Booking from one sentence, no key | all 3 booked |
+| Booking confirmed in each site's own window | all 3 booked |
+| Someone takes the slot first | nothing booked, the other two released |
+| The site is down | nothing booked, the other two released |
+| It books, but the reply is lost | read back as booked, no second confirm |
+| Goes silent, and the hold runs out | shown as unknown, then everything cancelled |
+| Goes silent, but it did book | shown as unknown, then booked |
+| Tab closed as the confirms go out | all 3 booked |
+| Tab closed after 1 of 3 confirms, then reopened | all released |
+| Chrome killed after 1 of 3 confirms, then reopened | all released |
+| `/api/purge`, and the daily cron job | 204 on all 3, listed on all 3 |
+| A request from another origin | 403 on all 3 |
+| A faked `X-Forwarded-For` | ignored: still counted as the same network |
+| Server files and settings (7 paths per site) | 404 for all |
+| First request after 6 idle minutes | slowest of the 3 sites: 884 ms. The next one: 188 ms. A longer quiet spell was not timed |
