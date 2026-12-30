@@ -103,7 +103,7 @@ Five MCP tools at `POST /mcp`. **`requestId` is a required UUID on every booking
 | Tool | Arguments | Effect |
 |---|---|---|
 | `list_options` | `date, sandbox` | read only: `{ options: [{ item, detail, price, capacity, free }] }` |
-| `hold_slot` | `requestId, sandbox, item, date, price, people, holdSeconds?, demoFault?` | held, or refused with a reason |
+| `hold_slot` | `requestId, sandbox, item, date, price, people, holdSeconds?` | held, or refused with a reason |
 | `confirm_slot` | `requestId, contact` | held becomes booked |
 | `release_slot` | `requestId` | held or booked becomes released |
 | `slot_status` | `requestId` | read only |
@@ -140,7 +140,9 @@ Rules a partner must follow:
 
 The spec limits the browser runtime to the lifetime of the page (§1.1, "Tab-scoped execution"). If the tab closes mid-plan, reopening Holdfast resumes it: confirms already sent means keep checking, otherwise release. A browser lock stops a second tab from resuming a plan the first is still running.
 
-**Product change, Dec 29: a closing tab no longer cuts the confirms short.** The page starts all the confirms at the same moment, but on a slow network the browser could still be asking each site for permission (the CORS preflight) when the tab closed. It then dropped the unsent ones. With slowed preflights and the tab closed 60 ms after the confirms began, 20 of 20 tries left one site booked and two only held. Confirms and releases now use `keepalive`, which lets the browser finish them after the tab is gone: 20 of 20 tries ended with all three booked. Holds do not use it, because an unfinished hold should lapse.
+**Product change, Dec 29: a closing tab no longer cuts the confirms short.** The page starts all the confirms at the same moment, but on a slow network the browser could still be asking each site for permission (the CORS preflight) when the tab closed. It then dropped the unsent ones. With slowed preflights and the tab closed 60 ms after the confirms began, 20 of 20 tries left one site booked and two only held. Confirms and releases now use `keepalive`, which lets the browser finish them after the tab is gone: 20 of 20 tries ended with all three booked. Holds do not use it, because an unfinished hold should lapse. Measured in Chrome only.
+
+**Product change, Dec 29: the plan survives a browser crash.** Chrome can keep `localStorage` in memory for a while. When it was killed after 1 of 3 confirms, the reopened page had forgotten the plan and that site stayed booked. The plan is now also written to IndexedDB with strict durability before the holds and before the confirms. The same crash now ends with everything released. Cancel everything is saved before it acts, for the same reason.
 
 What remains when the tab closes, by how far it got:
 
@@ -150,7 +152,7 @@ What remains when the tab closes, by how far it got:
 | Some | **Those sites stay booked.** The other holds run out | The booked ones are released, with no click |
 | All | All booked | Shown as booked |
 
-The middle row now needs more than a closed tab: a crash, lost power or lost network at that moment, or a site refusing its confirm after the tab is gone. Holds running out does not repair it, because a confirmed booking has no time limit. Closing it fully needs something that keeps running without the page, such as a server.
+The middle row now needs more than a closed tab: a crash, lost power or lost network at that moment, or a site refusing its confirm after the tab is gone. Holds running out does not repair it, because a confirmed booking has no time limit. Someone who never comes back, or clears their browser data, leaves it booked. Closing the gap fully needs something that keeps running without the page, such as a server.
 
 ## Fallback flow: partner windows
 
@@ -165,7 +167,7 @@ All partner questions sent in one model step share one card. A model that asks o
 ## Data
 
 - **Contact is demo only.** The dialog shows a fixed "Demo Guest, guest@example.com" with no input fields. Partners reject any address outside `@example.com`, and never store the contact.
-- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, number of people, state, expiry, reference, demo fault, times. Also a keyed hash of the caller's network address, for the hourly limit. No names, emails, keys, chat text or raw addresses.
+- **Neon holds** partner, request ID, a random sandbox ID, item, date, price, number of people, state, expiry, reference, times. Also a keyed hash of the caller's network address, for the hourly limit. No names, emails, keys, chat text or raw addresses.
 - **Cleanup:** rows older than 24 hours are deleted on every hold and by a daily Vercel cron. Hobby cron runs once a day, so the dialog says: "Demo booking. We send a made-up guest name, not yours. The booking record is deleted within 3 days."
 - **Sandbox:** each browser gets its own copy of the demo calendar, so judges do not take each other's slots. Two tabs in one browser do compete.
 - **Neon account:** Rishit signs up directly at neon.com. Stop if it asks for a card.

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { availableParallelism } from "node:os";
 const ORIGINS = JSON.parse(readFileSync("origins.json", "utf8")).local;
 export const SITES = Object.keys(ORIGINS).filter(k => k !== "site");
@@ -69,8 +70,9 @@ export const cutConfirms = (v, sent, holdSeconds) => v.page.evaluate(([sent, hol
   };
 }, [sent, holdSeconds]);
 // Closes the tab once all three confirms were tried and the ones let through are booked.
-export const closeMidConfirm = async (v, sent) => {
-  const booked = async () => (await v.truth()).filter(s => s === "booked").length;
-  for (let i = 0; i < 100 && !(await v.page.evaluate(() => window.confirms) === 3 && await booked() === sent); i++) await v.page.waitForTimeout(100);
-  await v.page.close(); assert.equal(await booked(), sent);
-};
+const booked = async v => (await v.truth()).filter(s => s === "booked").length;
+export const tried = async (v, sent) => { for (let i = 0; i < 200 && !(await v.page.evaluate(() => window.confirms) === 3 && await booked(v) === sent); i++) await v.page.waitForTimeout(50); };
+export const closeMidConfirm = async (v, sent) => { await tried(v, sent); await v.page.close(); assert.equal(await booked(v), sent); };
+// A Chrome of its own with a profile on disk, and a way to end it like a crash would.
+export const profile = dir => chromium.launchPersistentContext(dir, { channel: "chrome", headless: true, viewport: { width: 1280, height: 800 } });
+export const kill = dir => { for (const line of execFileSync("ps", ["-Ao", "pid=,command="], { encoding: "utf8", maxBuffer: 1e8 }).split("\n")) if (line.includes(`--user-data-dir=${dir}`)) try { process.kill(Number(line.trim().split(" ")[0]), "SIGKILL"); } catch { /* it is gone already */ } };

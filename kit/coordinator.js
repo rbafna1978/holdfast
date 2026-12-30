@@ -49,7 +49,7 @@ export async function bookAll(plan, { contact, holdLeg, ...settings }) {
 // Reads every site that has not answered, then does whatever that settles.
 export async function recheck(plan, { cancel = false } = {}) {
   if (plan.outcome !== "unknown") return plan;
-  if (cancel) plan.undo = true;
+  if (cancel && !plan.undo) { plan.undo = true; await keep(plan); if (plan.outcome !== "unknown") return plan; }
   if (busy.has(plan)) return plan; // the step in progress sees undo when it settles
   return alone(plan, async () => {
     await each(plan.legs.filter(l => l.state === "unknown"), async l => {

@@ -36,6 +36,16 @@ const suite = (name, sql) => describe(name, { concurrency: 8 }, () => {
     const at = Date.now(), me = uuid(), n = async since => (await store.counts(uuid(), me, since)).caller; await store.hold({ ...row(), caller: me }, at - 2 * 3_600_000); await store.hold({ ...row(), caller: me }, at); await store.release(uuid(), at, me); await store.hold(row(), at);
     assert.equal(await n(at - 3_600_000), 2); assert.equal(await n(0), 3); assert.equal((await store.counts(uuid(), null, 0)).caller, 0);
   });
+  test(`${name}: a limit holds for requests that arrive together`, async () => {
+    const me = uuid(), at = Date.now(), limit = { caller: 5, sandbox: 20, total: 5000, since: at - 1000 };
+    const all = await Promise.all(Array.from({ length: 20 }, () => store.hold({ ...row(), caller: me }, at, limit))); assert.equal(all.filter(r => r?.state === "held").length, 5); assert.equal(all.filter(r => r === null).length, 15);
+    const other = uuid(); await Promise.all(Array.from({ length: 20 }, () => store.release(uuid(), at, other, limit))); assert.equal((await store.counts(null, other, 0)).caller, 5);
+    const mine = row(); await store.hold(mine, at); assert.equal((await store.release(mine.requestId, at, me, limit)).state, "released"); // over the limit, and still able to undo
+  });
+  test(`${name}: an ID nobody used is forgotten after an hour`, async () => {
+    const old = uuid(), fresh = uuid(), at = Date.now(); await store.release(old, at - 2 * 3_600_000); await store.release(fresh, at); await store.purge(at - 24 * 3_600_000);
+    assert.equal(await store.get(old, at), null); assert.ok(await store.get(fresh, at));
+  });
   test(`${name}: partners do not see each other's bookings`, async () => {
     const r = row(); await store.hold(r, Date.now()); assert.equal(await sqlStore(sql, `other-${uuid()}`).get(r.requestId, Date.now()), null);
   });

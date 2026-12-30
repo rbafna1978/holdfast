@@ -76,6 +76,17 @@ for (const id of IDS) test(`built ${id}: says it is a demo, leaks no setting, an
   assert.ok(existsSync(`dist/${id}/api/mcp.js`));
 });
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+test("the endpoints as built load, answer, and clean up", async () => {
+  const hadUrl = process.env.DATABASE_URL, real = globalThis.fetch, sent = []; process.env.DATABASE_URL ??= "postgresql://u@db.test/x";
+  globalThis.fetch = async (_, o) => { sent.push(String(o.body)); return Response.json({ command: "DELETE", rowCount: 0, rows: [], fields: [] }); };
+  try {
+    for (const id of IDS) {
+      const { POST } = await import(`../dist/${id}/api/mcp.js`), { GET } = await import(`../dist/${id}/api/purge.js`);
+      const r = await POST(new Request("https://hall.test/api/mcp", { method: "POST", headers: { Origin: CALLER }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
+      assert.equal((await r.json()).result.tools.length, 5); sent.length = 0; assert.equal((await GET()).status, 204); assert.match(sent.join(), /delete from bookings/);
+    }
+  } finally { globalThis.fetch = real; if (hadUrl === undefined) delete process.env.DATABASE_URL; }
+});
 test("the deployed endpoint itself, on Neon: answers a read, and cleanup runs", { skip: !process.env.DATABASE_URL }, async () => {
   const { POST } = await import("../dist/riverside_hall/api/mcp.js"), { GET } = await import("../dist/riverside_hall/api/purge.js");
   const r = await POST(new Request("https://hall.test/api/mcp", { method: "POST", headers: { Origin: CALLER }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_options", arguments: { date, sandbox: crypto.randomUUID() } } }) }));

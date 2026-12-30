@@ -1,7 +1,10 @@
 // Every fault in the page's demo menu, chosen as a visitor would. page.test.mjs runs these, because both need the same ports.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { ASK, AT_ONCE, closeMidConfirm, cutConfirms, model, visit } from "./driver.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ASK, AT_ONCE, GOOD, closeMidConfirm, cutConfirms, kill, model, profile, tried, visit } from "./driver.mjs";
 const it = (name, options, fn) => test(name, async () => { const v = await visit(options); try { await fn(v); assert.deepEqual(v.errors, []); } finally { await v.close(); } });
 const stamps = v => v.page.locator(".stub").evaluateAll(l => l.map(e => e.querySelector(".stamp").textContent));
 const book = async v => { await v.say(ASK); await v.consent(); await v.confirm(); };
@@ -44,6 +47,20 @@ describe("when a site misbehaves", { concurrency: AT_ONCE }, () => {
   it("the tab closes after all 3 confirms were sent: reopening the page shows the booking", { script: model() }, async v => {
     await cutConfirms(v, 3); await v.say(ASK); await v.consent(); await v.confirm(); await closeMidConfirm(v, 3);
     const w = await visit({ context: v.ctx }); await w.outcome("booked"); assert.equal(w.writes("confirm_slot").length, 0); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
+  });
+  it("Chrome is killed after 1 of 3 confirms: reopening still undoes it", {}, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "holdfast-")); let ctx = await profile(dir);
+    try {
+      const v = await visit({ context: ctx }); await cutConfirms(v, 1); await v.say(ASK); await v.consent(); await v.confirm(); await tried(v, 1);
+      kill(dir); await ctx.close().catch(() => {}); assert.equal((await v.truth()).filter(s => s === "booked").length, 1);
+      ctx = await profile(dir); const w = await visit({ context: ctx });
+      await w.outcome("none"); assert.equal(w.n.clicks, 0); assert.deepEqual(await v.truth(), ["released", "released", "released"]);
+    } finally { await ctx.close().catch(() => {}); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
+  });
+  it("two tabs: the second shows the first one's booking instead of replacing its record", { script: model() }, async v => {
+    const w = await visit({ context: v.ctx, script: model({ plan: { ...GOOD, date: "2027-02-13" } }) });
+    await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("booked"); await w.say(ASK.replace("Friday 12", "Saturday 13")); await w.consent(); await w.confirm(); await w.outcome("booked");
+    assert.equal(w.writes("hold_slot").length, 0); assert.match(await w.text("#problems"), /Another tab already booked a plan/); assert.equal(await w.page.inputValue("#date"), "2027-02-12"); assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]);
   });
   // No request interception here: with it, the browser never does the real preflight that a closing tab cuts short.
   it("the tab closes just after the confirms go out, on a slow network: every site still gets its confirm", { userAgent: "slow-preflight" }, async v => {

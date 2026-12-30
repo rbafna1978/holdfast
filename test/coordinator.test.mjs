@@ -68,6 +68,10 @@ describe("booking three sites", { concurrency: true }, () => {
     assert.equal(t.plan.outcome, "unknown"); assert.deepEqual(await t.truth(), ["released", "released", "booked"]);
     t.sites[2].mend(); await recheck(t.plan); assert.equal(t.plan.outcome, "none"); assert.deepEqual(await t.truth(), ["released", "released", "released"]);
   });
+  test("cancel is on record before anything else happens, so a closed tab does not forget it", async () => {
+    const t = await setup("", "", "down-after-confirm_slot"), saves = []; await t.book({ save: async p => { saves.push(structuredClone(p)); } }); const n = saves.length;
+    const done = recheck(t.plan, { cancel: true }); assert.equal(saves[n]?.undo, true); await done;
+  });
   test("cancel does nothing to a finished plan", async () => { const t = await setup(); await t.book(); await recheck(t.plan, { cancel: true }); assert.equal(t.plan.outcome, "booked"); assert.deepEqual(await t.truth(), ["booked", "booked", "booked"]); });
   test("a cancellation's reply is lost: it is read, not repeated", async () => {
     const t = await setup("lost-release_slot"); t.plan.legs[1].price = 1; await t.book();

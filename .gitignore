@@ -3,6 +3,7 @@ node_modules/
 .vercel/
 .superpowers/
 dist/
+dist-live/
 .DS_Store
 .claude/
 .spec/

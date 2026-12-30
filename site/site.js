@@ -60,7 +60,7 @@ try {
   ({ engine } = await boot("#agent-app", { originUrl: base, sandboxWorkerUrl: `${base}runtime/sandbox-worker.js` }));
   window.holdfast = { engine }; // for the console and the tests
 
-  const siteAt = h => Object.keys(PARTNERS).find(k => host(k) === h), may = (engine.top.manifest.allowed_peers ?? []).map(o => new URL(o).origin);
+  const siteAt = h => Object.keys(PARTNERS).find(k => host(k) === h), may = (engine.top.manifest.allowed_peers ?? []).filter(o => URL.canParse(o)).map(o => new URL(o).origin);
   for (const [id, p] of Object.entries(PARTNERS)) if (!may.includes(new URL(p.origin).origin)) blockSite(id);
   // The runtime tells only the model when a site's agent files are broken. The board tells the visitor.
   engine.trace.addEventListener("event", ({ detail: e }) => { const id = e.kind === "remote_fetch" && e.phase === "end" && siteAt(e.peerOrigin); if (id) agentFiles(id, e.status !== "error"); });

@@ -2,7 +2,7 @@
 import { bookAll, newPlan, recheck, resumePlan, watch } from "./kit/coordinator.js";
 import { checkPlan, mergeEvent, parseEvent } from "./kit/check-plan.js";
 import { partnerClient } from "./kit/client.js";
-import { journal, withPlanLock } from "./kit/journal.js";
+import { journal, vault, withPlanLock } from "./kit/journal.js";
 import { PARTNERS } from "./config.js";
 import { windowHolds } from "./window-flow.js";
 export { PARTNERS };
@@ -41,7 +41,8 @@ function replaceEvent(event, problems = []) {
 // Called once per site the visitor allowed on the card. It reads that site's list for the event's date, once.
 export function allowSite(id) { if (App.blocked.has(id)) return; siteOf(id).allowed = true; read(id); }
 // The published manifest decides which sites this page may contact, for its own booking calls as for the agents.
-export function blockSite(id) { App.blocked.add(id); App.changed(); }
+// Dropping what was read also keeps it out of any proposal, and allowSite never reads it again.
+export function blockSite(id) { App.blocked.add(id); delete App.sites[id]; delete App.picks[id]; App.changed(); }
 export function agentFiles(id, ok) { siteOf(id).agentDown = !ok; App.changed(); }
 function read(id) {
   const { date } = App.event, s = siteOf(id); if (!date) return; // waits for a date
@@ -87,24 +88,27 @@ export async function bookPlan(args) {
   if (!approved.delete(key(args))) return { ok: false, outcome: "none", reason: "The visitor has not confirmed this plan. Nothing was sent." };
   // Two proposals may have been confirmed in a row, and only the first can be booked.
   if (App.running || fixed()) return refuse("Another plan was booked first. Nothing was sent for this one.");
-  let earlier = null;
+  let earlier = null, was;
   const plan = newPlan({ sandbox: sandbox(), date: args.date, people: App.event.people, items: args.items.map(i => ({ ...i, label: PARTNERS[i.partner].label, mcpUrl: `${PARTNERS[i.partner].origin}/mcp${App.fault && i.partner === FAULTY ? `?fault=${App.fault}` : ""}` })) });
   App.running = true;
   try {
     if (!await locked(() => {
       // A tab that was closed mid-plan left its record behind. That plan is settled first, and this one is not started.
-      earlier = saved().load(); if (earlier?.outcome !== "unknown") earlier = null;
+      earlier = saved().load(); if (!["unknown", "booked"].includes(earlier?.outcome)) earlier = null;
+      was = earlier?.outcome; if (earlier) App.event = { date: earlier.date, people: earlier.people };
       App.plan = earlier ?? plan; App.changed(); return earlier ? resumePlan(earlier, { onChange, save }) : bookAll(plan, { contact: CONTACT, onChange, save, ...(App.confirmOn === "window" && { holdLeg: windowHolds(plan) }) });
     })) return refuse("Another Holdfast tab is still working on a plan. Nothing was sent.");
   } catch (e) { console.error(e); if (!plan.legs.some(l => l.state !== "waiting")) { App.plan = null; return refuse("Your browser would not save the plan, so nothing was sent. Allow storage for this page and try again."); } throw e; }
   finally { App.running = false; App.changed(); }
+  if (earlier && was === "booked") return refuse("Another tab already booked a plan, and it is shown here now. Nothing was sent for the new one. Select Plan another event to start one.");
   if (earlier) return refuse("An earlier plan was cut short, so the page is finishing or undoing that one first. Nothing was sent for the new one.");
   for (const l of plan.legs) if (l.reason === "Just taken") { const o = App.sites[l.partner]?.options?.find(o => o.item === l.item); if (o) o.free = false; }
   App.changed();
   return { ok: plan.outcome === "booked", outcome: plan.outcome, items: plan.legs.map(({ label, item, state, reason, reference }) => ({ site: label, item, state, reason, reference })) };
 }
 const refuse = reason => { App.problems = [reason]; App.changed(); return { ok: false, outcome: "none", reason }; };
-const save = plan => saved().save(plan);
+// Chrome may keep localStorage in memory for a while, so a crash can lose it. The vault is on disk before this returns.
+const disk = vault(globalThis.indexedDB, PLAN), save = async plan => { await saved().save(plan); await disk.save(plan); };
 function onChange(plan) {
   // The coordinator drops expiresAt once a site goes silent. No hold lasts over 10 minutes, whatever a site says.
   for (const l of plan.legs) if (l.expiresAt) { l.heldUntil = Math.min(Date.parse(l.expiresAt) || Infinity, Date.now() + 600_000); delete l.expiresAt; }
@@ -122,7 +126,8 @@ function locked(step, options) {
 }
 
 export async function restore() {
-  let plan; try { plan = saved().load(); } catch { return; }
+  let plan; const kept = await disk.load();
+  try { plan = saved().load(); if (kept && !(plan?.savedAt >= kept.savedAt)) { await saved().save(kept, kept.savedAt); plan = saved().load(); } } catch { return; }
   if (!plan) return;
   App.plan = plan; App.event = { date: plan.date, people: plan.people }; App.changed();
   if (plan.outcome !== "unknown") return;
@@ -139,7 +144,7 @@ addEventListener("storage", () => { if (!App.elsewhere) return; App.plan = saved
 
 export const checkAgain = () => recheck(App.plan);
 export const cancelEverything = () => recheck(App.plan, { cancel: true });
-function forget() { try { saved().clear(App.plan?.id); } catch { /* nothing was saved */ } App.plan = null; }
+function forget() { disk.clear(App.plan?.id); try { saved().clear(App.plan?.id); } catch { /* nothing was saved */ } App.plan = null; }
 export function startOver() { forget(); Object.assign(App, { sites: {}, picks: {}, event: {}, problems: [] }); App.changed(); }
 
 export const count = n => (n === 1 ? "the 1 item is" : n === 2 ? "both are" : `all ${n} are`);

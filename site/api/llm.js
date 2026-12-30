@@ -3,7 +3,8 @@
 import { parseEvent } from "../kit/check-plan.js";
 const SITES = ["riverside_hall", "larkspur_catering", "stagecraft_av"];
 const call = (name, args) => ({ name, arguments: JSON.stringify(args) });
-function script(messages) {
+function script(all) {
+  const messages = all.map(m => (m.role === "system" ? m : { ...m, content: String(m.content ?? "").slice(0, 4000) })); // the patterns below get slow on long junk
   const system = messages.filter(m => m.role === "system").map(m => String(m.content)).join("\n"), last = messages.findLastIndex(m => m.role === "user"), ask = String(messages[last]?.content ?? "");
   const tools = messages.slice(last + 1).filter(m => m.role === "tool").map(m => String(m.content)), today = new Date().toISOString().slice(0, 10);
   if (system.includes("You are the desk of")) {
@@ -25,11 +26,12 @@ function script(messages) {
     return { calls: [call("booker", { request: `Date ${event.date}. ${picks.join(" ")}` })] };
   }
   const t = tools.at(-1), done = /"outcome"\s*:\s*"(\w+)"/.exec(t.replaceAll("\\", ""))?.[1];
+  const reason = /"outcome"\s*:\s*"none","reason"\s*:\s*"([^"]+)"/.exec(t.replaceAll("\\", ""))?.[1]; if (reason) return { text: `Nothing new was booked. ${reason}` };
   return { text: { booked: "It is all booked. The references are on the plan.", none: "Nothing is booked. One site said no or did not answer, so the others were released.", unknown: "I don't know yet. One site stopped answering, and the page keeps checking it." }[done] ?? (/cancel|declin/i.test(t) ? "You chose not to book, so nothing was sent." : "The page stopped that plan before asking you. The reason is next to the plan.") };
 }
 export async function POST(request) {
-  const text = await request.text(); let body; try { body = JSON.parse(text); } catch {}
-  if (text.length > 200_000 || !Array.isArray(body?.messages)) return Response.json({ error: { message: "Bad request" } }, { status: 400 });
+  const text = await request.text(); let body; try { if (text.length <= 200_000) body = JSON.parse(text); } catch {}
+  if (!Array.isArray(body?.messages)) return Response.json({ error: { message: "Bad request" } }, { status: 400 });
   const r = script(body.messages), model = "scripted-demo", send = d => `data: ${JSON.stringify({ model, ...d })}\n\n`;
   return new Response(send({ choices: [{ delta: r.calls ? { tool_calls: r.calls.map((f, index) => ({ index, id: `call_${crypto.randomUUID()}`, type: "function", function: f })) } : { content: r.text } }] }) + send({ choices: [{ delta: {}, finish_reason: r.calls ? "tool_calls" : "stop" }] }) + "data: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });
 }

@@ -51,3 +51,15 @@ test("the address itself is never kept, and an IPv6 household counts once", () =
   assert.match(key("203.0.113.7"), /^[0-9a-f]{32}$/); assert.notEqual(key("203.0.113.7"), key("203.0.113.8")); assert.equal(key("2001:db8:1:2::5"), key("2001:db8:1:2:aaaa:bbbb:cccc:dddd")); assert.notEqual(key("2001:db8:1:2::5"), key("2001:db8:1:3::5"));
   assert.equal(key("::ffff:203.0.113.7"), key("203.0.113.7")); assert.equal(callerKey(new Request("https://x.test"), "s"), null); assert.notEqual(key("203.0.113.7"), callerKey(new Request("https://x.test", { headers: FROM("203.0.113.7") }), "other"));
 });
+test("500 holds at the same moment from one address: still only 60", async () => {
+  const t = desk(), all = await Promise.all(Array.from({ length: 500 }, () => t.take(FROM("203.0.113.7"))));
+  assert.equal(all.filter(r => r.state === "held").length, 60); assert.ok(all.every(r => r.state === "held" || r.reason === "Too many tries from your network. Try again in an hour"));
+});
+test("100 releases of unused IDs at the same moment: 60 stored, all answered", async () => {
+  const t = desk(), all = await Promise.all(Array.from({ length: 100 }, () => t.call("release_slot", { requestId: crypto.randomUUID() }, FROM("203.0.113.7"))));
+  assert.ok(all.every(r => r.state === "released")); assert.equal((await t.store.counts(null)).unused, 60);
+});
+test("a site takes 5,000 rows in all, then says so", async () => {
+  const store = memoryStore(), t = desk(store); for (let i = 0; i < 5000; i++) await store.hold({ requestId: crypto.randomUUID(), sandbox: crypto.randomUUID(), item: "x", date, state: "held", expiresAt: 9e15 }, Date.now());
+  assert.equal((await t.take(FROM("203.0.113.7"))).reason, "Demo limit reached");
+});

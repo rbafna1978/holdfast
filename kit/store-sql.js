@@ -12,16 +12,22 @@ function read(rows, now) {
 
 export function sqlStore(sql, partner) {
   const one = requestId => sql`select * from bookings where partner = ${partner} and request_id = ${requestId}`;
+  // New rows at one partner wait for each other, so that none is counted before the one ahead of it is in.
+  const queue = () => sql`select pg_advisory_xact_lock(hashtext(${partner}))`, NONE = { caller: 1e9, sandbox: 1e9, total: 1e9, since: 0 };
   return {
-    async hold(row, now) {
-      const { requestId, sandbox, item, date, price, people, state, reason = null, expiresAt, caller = null } = row;
+    // Null: a new row would pass the limit.
+    async hold(row, now, limit) {
+      const { requestId, sandbox, item, date, price, people, state, reason = null, expiresAt, caller = null } = row, max = limit ?? NONE;
+      const insert = (state, reason) => sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at, caller)
+        select ${partner}::text, ${requestId}::uuid, ${sandbox}::uuid, ${item}::text, ${date}::text, ${price}::numeric, ${people}::integer, ${state}::text, ${reason}::text, ${expiresAt}::bigint, ${now}::bigint, ${caller}::text
+        from (select count(*) filter (where sandbox = ${sandbox}::uuid) as mine, count(sandbox) as total, count(*) filter (where caller = ${caller}::text and created_at > ${max.since}::bigint) as calls from bookings where partner = ${partner}) n
+        where n.mine < ${max.sandbox} and n.total < ${max.total} and n.calls < ${max.caller} on conflict do nothing`;
       const done = await sql.transaction([
+        ...(limit ? [queue()] : []),
         sql`update bookings set state = 'expired' where partner = ${partner} and sandbox = ${sandbox} and item = ${item} and date = ${date} and state = 'held' and expires_at <= ${now}`,
-        sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at, caller)
-            values (${partner}, ${requestId}, ${sandbox}, ${item}, ${date}, ${price}, ${people}, ${state}, ${reason}, ${expiresAt}, ${now}, ${caller}) on conflict do nothing`,
-        // Nothing was inserted and the ID is new, so the unique index says the slot is taken.
-        sql`insert into bookings (partner, request_id, sandbox, item, date, price, people, state, reason, expires_at, created_at, caller)
-            values (${partner}, ${requestId}, ${sandbox}, ${item}, ${date}, ${price}, ${people}, 'refused', 'Just taken', ${expiresAt}, ${now}, ${caller}) on conflict (partner, request_id) do nothing`,
+        insert(state, reason),
+        // Nothing was inserted and the ID is new, so the unique index says the slot is taken, or the limit is reached.
+        insert("refused", "Just taken"),
         one(requestId),
       ]);
       return read(done.at(-1), now);
@@ -34,11 +40,13 @@ export function sqlStore(sql, partner) {
       ]);
       return read(done.at(-1), now);
     },
-    async release(requestId, now, caller = null) {
-      const done = await sql.transaction([
-        sql`insert into bookings (partner, request_id, state, created_at, caller) values (${partner}, ${requestId}, 'released', ${now}, ${caller})
-            on conflict (partner, request_id) do update set state = 'released'
-            where bookings.state = 'booked' or (bookings.state = 'held' and bookings.expires_at > ${now})`,
+    async release(requestId, now, caller = null, limit) {
+      const max = limit ?? NONE, done = await sql.transaction([
+        ...(limit ? [queue()] : []),
+        sql`insert into bookings (partner, request_id, state, created_at, caller) select ${partner}::text, ${requestId}::uuid, 'released', ${now}::bigint, ${caller}::text
+            from (select count(*) filter (where sandbox is null) as unused, count(*) filter (where caller = ${caller}::text and created_at > ${max.since}::bigint) as calls from bookings where partner = ${partner}) n
+            where n.unused < ${max.total} and n.calls < ${max.caller} on conflict do nothing`,
+        sql`update bookings set state = 'released' where partner = ${partner} and request_id = ${requestId} and (state = 'booked' or (state = 'held' and expires_at > ${now}))`,
         one(requestId),
       ]);
       return read(done.at(-1), now);

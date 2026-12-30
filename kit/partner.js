@@ -34,12 +34,10 @@ export function createPartner({ prefix, items, store, allowedOrigins, now = Date
       let row = await store.get(requestId, at);
       if (!row) {
         await store.purge(at - DAY);
-        const used = await store.counts(want.sandbox, caller, at - HOUR);
-        if (used.caller >= LIMIT.caller) return answer(requestId, { state: "refused", reason: "Too many tries from your network. Try again in an hour" });
-        if (used.sandbox >= LIMIT.sandbox || used.total >= LIMIT.total) return answer(requestId, { state: "refused", reason: "Demo limit reached" });
         const real = items.find(i => i.item === item);
         const reason = !real ? "No such item" : date < new Date(at - DAY / 2).toISOString().slice(0, 10) ? "Date has passed" : price !== real.price ? `The price is $${real.price}` : people > real.capacity ? `Holds up to ${real.capacity} people` : undefined;
-        row = await store.hold({ requestId, ...want, caller, state: reason ? "refused" : "held", reason, expiresAt: at + Math.min(600, Math.max(10, holdSeconds)) * 1000 }, at);
+        row = await store.hold({ requestId, ...want, caller, state: reason ? "refused" : "held", reason, expiresAt: at + Math.min(600, Math.max(10, holdSeconds)) * 1000 }, at, { ...LIMIT, since: at - HOUR });
+        if (!row) return answer(requestId, { state: "refused", reason: (await store.counts(want.sandbox, caller, at - HOUR)).caller >= LIMIT.caller ? "Too many tries from your network. Try again in an hour" : "Demo limit reached" });
       }
       // A release that came first left no details to compare.
       need(row.item == null || Object.entries(want).every(([k, v]) => row[k] === v), "This requestId was used for something else");
@@ -53,11 +51,8 @@ export function createPartner({ prefix, items, store, allowedOrigins, now = Date
     async release_slot({ requestId }, caller) {
       const at = now(); await store.purge(at - DAY);
       // Anyone can release an ID nobody has used, so those rows have their own limit and never block a hold.
-      if (!await store.get(requestId, at)) {
-        const used = await store.counts(null, caller, at - HOUR);
-        if (used.unused >= LIMIT.total || used.caller >= LIMIT.caller) return answer(requestId, { state: "released" });
-      }
-      return answer(requestId, await store.release(requestId, at, caller));
+      const seen = await store.get(requestId, at), row = await store.release(requestId, at, caller, seen ? undefined : { ...LIMIT, since: at - HOUR });
+      return answer(requestId, row ?? { state: "released" });
     },
     slot_status: async ({ requestId }) => answer(requestId, await store.get(requestId, now())),
   };

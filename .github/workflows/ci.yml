@@ -7,9 +7,9 @@ jobs:
     name: Unit and contract tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    steps:
-      - &checkout { uses: actions/checkout@v7, with: { persist-credentials: false } }
-      - &node { uses: actions/setup-node@v7, with: { node-version: 24, cache: npm } }
+    steps: # actions are pinned to a commit: checkout v7.0.1, setup-node v7.2.0
+      - &checkout { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { persist-credentials: false } }
+      - &node { uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce, with: { node-version: 24, cache: npm } }
       - &install { run: npm ci }
       # The Neon tests run only when this secret is set. It must point to a separate Neon branch, never the live one.
       - run: npm run build && node --test --test-timeout=60000 'test/*.test.mjs'
@@ -34,7 +34,7 @@ jobs:
       - name: build_network, check_partner and the partner contract
         run: npm run check
       - name: Fetch the spec repo at the version we built against
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { repository: cognizant-ai-labs/agentic-web, ref: a5efcf59148eebb7f37a97874532f9f6d03637df, path: .spec, persist-credentials: false }
       - name: Stage 1 check, in both confirm modes
         run: scripts/stage1.sh .spec

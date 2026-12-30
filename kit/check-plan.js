@@ -2,13 +2,14 @@
 // The model's numbers are never used as the measure of anything.
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const MONTH = `(${MONTHS.flatMap(m => [m, m.slice(0, 3)]).join("|")}|sept)\\b`, monthOf = m => MONTHS.findIndex(x => x.startsWith(m.toLowerCase().slice(0, 3))) + 1;
-const PEOPLE = "(?:people|persons|guests|students|attendees|members|friends|kids|adults|of us)\\b", NUM = "(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d,]*\\d)";
+const PEOPLE = "(?:people|persons|guests|students|attendees|members|friends|kids|adults|of us)\\b", NUM = "(\\d[\\d,]{0,11}(?:\\.\\d{1,2})?)(?![\\d,]{0,12}\\d)";
 const isDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00Z`).toJSON()?.slice(0, 10) === d;
 const only = list => { const s = new Set(list); return s.size === 1 ? [...s][0] : undefined; }; // two answers is no answer
 
 // Reads { date?, people?, budget? } from what the visitor typed. Two candidates is no answer: anything unclear is
 // left out for them to fill in. A budget that is mentioned but not readable is "unclear", which blocks booking.
 export function parseEvent(text, today) {
+  text = text.slice(0, 4000); // the patterns below get slow on long junk
   const all = (re, flags = "gi") => [...text.matchAll(new RegExp(re, flags))], number = s => Number(s.replaceAll(",", ""));
   const day = "(\\d{1,2})(?:st|nd|rd|th)?", year = "(?:\\.?,?\\s+(\\d{4})\\b)?", notPeople = `(?!\\s+${PEOPLE})`;
   const make = (y, m, d) => {

@@ -1,5 +1,6 @@
-// Writes dist/site/ and dist/<partner>/, each folder ready to deploy on its own. Usage: node scripts/build.mjs [local|live]
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// Writes a folder for the site and for each partner, ready to deploy on its own: in dist/, or in dist-live/ for "live",
+// so that running the tests never replaces a live build. Usage: node scripts/build.mjs [local|live]
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { instructions } from "../partners/template/network.mjs";
@@ -7,6 +8,9 @@ import { booker, planner } from "../site/network.mjs";
 import { FAULTS } from "../partners/faults.js";
 const SKILL = "vendor/agentify-website", target = process.argv[2] ?? "local", origins = JSON.parse(readFileSync("origins.json", "utf8"))[target];
 if (!origins) throw new Error(`origins.json has no "${target}"`);
+const DIST = target === "local" ? "dist" : `dist-${target}`;
+// Empties a folder, but keeps Vercel's link to its project.
+const empty = out => { if (existsSync(out)) for (const f of readdirSync(out)) if (f !== ".vercel") rmSync(`${out}/${f}`, { recursive: true }); };
 const PARTNERS = Object.keys(origins).filter(k => k !== "site").map(id => JSON.parse(readFileSync(`partners/data/${id}.json`, "utf8")));
 const read = f => readFileSync(f, "utf8"), json = (f, v) => writeFileSync(f, `${JSON.stringify(v, null, 2)}\n`);
 const html = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), request = { type: "object", properties: { request: { type: "string", description: "The request in plain language." } }, required: ["request"] };
@@ -31,7 +35,7 @@ async function agentSite(out, { name, label, description, queries, agents, label
 }
 
 async function partner(site) {
-  const out = `dist/${site.id}`, pub = `${out}/public`; rmSync(out, { recursive: true, force: true }); mkdirSync(`${pub}/bridge`, { recursive: true });
+  const out = `${DIST}/${site.id}`, pub = `${out}/public`; empty(out); mkdirSync(`${pub}/bridge`, { recursive: true });
   const fill = { ...site, caller: origins.site, options: site.options.map(o => `<li><b>${html(o.item)}</b><span>${html(o.detail)}. Up to ${o.capacity} people.</span><b>$${o.price}</b></li>`).join("\n") };
   writeFileSync(`${pub}/index.html`, read("partners/template/index.html").replace(/\{\{(\w+)\}\}/g, (_, k) => (k === "options" ? fill[k] : html(fill[k]))));
   cpSync("partners/template/styles.css", `${pub}/styles.css`); for (const f of ["bridge-actions.js", "hold-window.js"]) cpSync(`partners/template/${f}`, `${pub}/bridge/${f}`);
@@ -42,11 +46,11 @@ async function partner(site) {
   for (const f of ["handler.js", "faults.js", "caller.js"]) cpSync(`partners/${f}`, `${out}/partners/${f}`);
   for (const f of ["partner.js", "store-sql.js"]) cpSync(`kit/${f}`, `${out}/kit/${f}`);
   writeFileSync(`${out}/config.js`, `export const SITE = ${JSON.stringify(site)}, CALLER = ${JSON.stringify(origins.site)};\n`);
-  json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" }, dependencies: JSON.parse(read("package.json")).dependencies });
+  json(`${out}/package.json`, { private: true, type: "module", engines: { node: "24.x" }, dependencies: { "@neondatabase/serverless": JSON.parse(read("package-lock.json")).packages["node_modules/@neondatabase/serverless"].version } });
   json(`${out}/vercel.json`, { rewrites: [{ source: "/mcp", destination: "/api/mcp" }], crons: [{ path: "/api/purge", schedule: "0 9 * * *" }], headers });
 }
 async function holdfast() {
-  const out = "dist/site", pub = `${out}/public`, url = p => `${origins[p.id]}/${p.id}`; rmSync(out, { recursive: true, force: true }); mkdirSync(pub, { recursive: true });
+  const out = `${DIST}/site`, pub = `${out}/public`, url = p => `${origins[p.id]}/${p.id}`; empty(out); mkdirSync(pub, { recursive: true });
   for (const f of ["index.html", "styles.css", "icon.svg", "fonts", "app.js", "board.js", "claims.js", "site.js", "site-actions.js", "window-flow.js"]) cpSync(`site/${f}`, `${pub}/${f}`, { recursive: true });
   for (const f of ["coordinator.js", "check-plan.js", "client.js", "journal.js"]) cpSync(`kit/${f}`, `${pub}/kit/${f}`);
   writeFileSync(`${pub}/config.js`, `export const PARTNERS = ${JSON.stringify(Object.fromEntries(PARTNERS.map(p => [p.id, { label: p.label, offers: p.offers, origin: origins[p.id] }])))};\nexport const FAULTS = ${JSON.stringify(FAULTS)};\n`);
