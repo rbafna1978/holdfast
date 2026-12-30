@@ -22,7 +22,7 @@ A rate-limit rule in Vercel's firewall is optional. Hobby allows one per project
 
 ## Check from outside
 
-**After every deploy, all of it:** `scripts/deploy-check.sh <spec repo folder>`. It takes about 20 minutes and can run once an hour. The only item it leaves out is looking up the daily jobs in Vercel.
+**After every deploy, all of it:** `scripts/deploy-check.sh <spec repo folder>`. It takes about 11 minutes and can run once an hour. The only item it leaves out is looking up the daily jobs in Vercel.
 
 - [x] The official Stage 1 check passes on the live address, plain and with `?confirm=window`.
 - [x] `check_partner.mjs` passes for each partner, with Holdfast's live address as `--origin`.
