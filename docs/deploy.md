@@ -29,8 +29,9 @@ A rate-limit rule in Vercel's firewall is optional. Hobby allows one per project
 - [x] A booking confirmed in a site's own window works. This proves the partner accepts its own page behind Vercel's proxy.
 - [x] `/api/purge` answers 204 on each partner, and Vercel lists its daily cron job.
 - [x] Every demo fault run once, results written down. The command is at the top of `scripts/live-check.mjs`.
-- [ ] Chrome killed after 1 of 3 confirms and never reopened: the live sweep releases that booking.
-- [ ] The `Sweep` job in GitHub Actions has run by itself and succeeded.
+- [x] Chrome killed after 1 of 3 confirms and never reopened: the live sweep releases that booking.
+- [x] The `Sweep` job in GitHub Actions succeeds when started by hand.
+- [ ] It has also run by itself, on its schedule. Not yet, nearly 6 hours after it was added on Dec 30.
 - [x] The first request after a quiet spell is answered within 4 seconds. Neon sleeps after 5 minutes, and the page gives up on a slow site after 4 seconds and offers to ask again.
 - [x] **Last, and once an hour at most:** `kit/check-contract.mjs` passes for each partner. One run uses 42 of the 60 new requests an hour that a partner allows one network, so a second run fails for that reason alone.
 - [x] The page works in a private window with no Vercel login. If it asks for one, turn off Deployment Protection for production.
@@ -40,6 +41,20 @@ A rate-limit rule in Vercel's firewall is optional. Hobby allows one per project
 Roll back if a check above fails and the cause isn't clear within 15 minutes, or if a booking ends with some sites booked and the page doesn't say so. In Vercel, open the project's previous deployment and choose Instant Rollback. The first deployment has nothing to go back to, so there you fix and deploy again. The database needs no rollback: demo rows are deleted after a day.
 
 Leave the site alone from Jan 11, 8:00 AM PT to Jan 18, 5:00 PM PT, while judges use it, unless it is broken.
+
+## Results, Dec 30, 2026, with the sweep
+
+[Run on GitHub](https://github.com/rbafna1978/holdfast/actions/runs/52904508455) by `deploy-check.yml`, against the live sites at commit `e8e166a`. All 47 lines passed. An earlier run that day passed too, before opening the page started a sweep.
+
+| Check | Result |
+| --- | --- |
+| Official Stage 1 check, plain and `?confirm=window` | pass, pass |
+| `check_partner.mjs` | OK for all 3 |
+| Contract check | 22 of 22 tests for each of the 3 |
+| Live bookings, partner windows, every fault, closed and killed tabs | 11 of 11 tests |
+| Chrome killed after 1 of 3 confirms and never reopened | that booking was released by the sweep. In the first run from a laptop, 611 seconds after the crash |
+| First request after 7 quiet minutes | 3,661 ms at the slowest site. That is close to the page's 4 second limit. Opening the page now wakes the database before the visitor asks anything |
+| Daily jobs listed in Vercel | all 4 |
 
 ## Results, Dec 29, 2026
 
