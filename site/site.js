@@ -55,6 +55,7 @@ setUp({
   book: args => askVisitor(async () => { try { if (await propose(args)) await bookPlan(args); } catch { /* the reasons are on the page */ } }),
 });
 const restored = restore();
+fetch("/api/sweep").catch(() => {}); // settles plans that other browsers left behind (see plans-api.js)
 
 try {
   const { boot } = await import("./runtime/index.js"), base = new URL("./", import.meta.url).href;

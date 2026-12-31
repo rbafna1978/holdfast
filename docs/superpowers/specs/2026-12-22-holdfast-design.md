@@ -156,7 +156,8 @@ The middle row now needs more than a closed tab: a crash, lost power or lost net
 
 **Product change, Dec 30: a sweep on the server settles plans whose page never came back.** The page posts the plan's ID and each site's name and request ID to `/api/plans` just before the confirms, and deletes them once the plan is settled. `/api/sweep` takes plans over 10 minutes old, the longest any hold can last, and runs the same `resumePlan` as a reopened page: it reads every site, undoes the plan unless all are booked, and never confirms. A silent site means wait for the next sweep. Site addresses come from the server's settings, not from the record.
 
-- It runs every 30 minutes from GitHub Actions, with Vercel's one free daily job as a backup. Neon's free plan has 100 compute hours a month and stays awake for 5 minutes after each use. Every 5 minutes would keep it awake all month, about 180 hours at the smallest size. Every 30 minutes is about 30 hours.
+- Every opening of the page starts a sweep. This was added after GitHub had not run the new schedule once in its first 3 hours.
+- It is also scheduled every 30 minutes in GitHub Actions, with Vercel's one free daily job as a backup. Neon's free plan has 100 compute hours a month and stays awake for 5 minutes after each use. Every 5 minutes would keep it awake all month, about 180 hours at the smallest size. Every 30 minutes is about 30 hours.
 - The sweep has no secret. Calling it early does nothing, and calling it late does what the page would have done.
 - If the record can't be saved within 3 seconds, the booking goes on. Refusing would make every booking depend on one more server, to cover a rare crash.
 

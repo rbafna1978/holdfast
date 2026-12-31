@@ -58,6 +58,10 @@ describe("the page", { concurrency: AT_ONCE }, () => {
       assert.deepEqual(await crashed(), ["released", "released", "released"]); assert.ok(!(await plans.due(Date.now(), 1000)).some(p => p.id === plan.id), "the record is gone");
     } finally { await ctx.close().catch(() => {}); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
   });
+  it("anyone opening the page starts a sweep, so an old plan does not wait for the scheduled one", {}, async v => {
+    const { plans } = servers.site, plan = { id: crypto.randomUUID(), legs: SITES.map(partner => ({ partner, requestId: crypto.randomUUID() })) }, open = async () => (await plans.due(Date.now(), 1000)).some(p => p.id === plan.id);
+    await plans.save(plan, Date.now() - 660_000, null); assert.ok(await open()); await v.open(); for (let i = 0; i < 60 && await open(); i++) await v.page.waitForTimeout(50); assert.ok(!await open());
+  });
   it("the plan is on record before the first confirm, and off it once settled", {}, async v => {
     const order = []; v.page.on("request", r => { if (r.url().endsWith("/api/plans")) order.push(r.method()); else if (/"confirm_slot"/.test(r.postData() ?? "")) order.push("confirm"); });
     await v.say(ASK); await v.consent(); await v.confirm(); await v.outcome("booked"); await v.settled(); assert.deepEqual(order, ["POST", "confirm", "confirm", "confirm", "DELETE"]);

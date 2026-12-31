@@ -59,7 +59,7 @@ Each browser gets its own copy of the calendars, so you won't run into another j
 
 ### What it can't do
 
-If your browser crashes at the exact moment of confirming, one site can be booked while the others aren't. A job on the server finds those plans and cancels what's left, but it only runs about every 30 minutes, so it isn't instant. The full list is in the README.
+If your browser crashes at the exact moment of confirming, one site can be booked while the others aren't. The server cancels what's left the next time anyone opens the page after 10 minutes, or in a scheduled job, so it isn't instant. The full list is in the README.
 
 ### Results
 
