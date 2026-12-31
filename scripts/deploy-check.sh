@@ -32,7 +32,8 @@ stage1 "" & a=$!; stage1 "?confirm=window" & b=$!; wait $a; report $? "official 
 
 # Each site has its own limit, so the three contract checks don't get in each other's way.
 pids=(); for p in $P; do node kit/check-contract.mjs "$(at $p)/mcp" --origin "$H" > "$L/contract.$p" 2>&1 & pids+=($!); done
-i=0; for p in $P; do wait "${pids[$i]}"; report $? "contract check, $p: $(grep -E '^. pass' "$L/contract.$p")"; i=$((i+1)); done
-node --test --test-timeout=90000 --test-name-pattern='^live|the site is down|takes the slot first|reply is lost|^silent, then|^one window and|after 1 of 3 confirms' scripts/live-check.mjs > "$L/live" 2>&1; report $? "live bookings, partner windows, every fault, closed and killed tabs: $(grep -E '^. pass' "$L/live")"
-wait $crash; report $? "Chrome killed after 1 of 3 confirms, then the live sweep: $(grep -E '^. pass' "$L/crash")"
+i=0; for p in $P; do wait "${pids[$i]}"; report $? "contract check, $p: $(grep -aoE 'pass [0-9]+$' "$L/contract.$p")"; i=$((i+1)); done
+node --test --test-timeout=90000 --test-name-pattern='^live|the site is down|takes the slot first|reply is lost|^silent, then|^one window and|after 1 of 3 confirms' scripts/live-check.mjs > "$L/live" 2>&1; report $? "live bookings, partner windows, every fault, closed and killed tabs: $(grep -aoE 'pass [0-9]+$' "$L/live")"
+wait $crash; report $? "Chrome killed after 1 of 3 confirms, then the live sweep: $(grep -aoE 'pass [0-9]+$' "$L/crash")"
+[ $failed = 0 ] || for f in "$L"/{crash,live,contract.*,partner.*,stage1*}; do grep -qaE "fail [1-9]|FAIL|✖" "$f" && { echo "--- $f"; tail -60 "$f"; }; done
 echo "Not in this script: that Vercel lists the daily jobs. Full output: $L"; exit $failed

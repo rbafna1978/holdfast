@@ -1,0 +1,19 @@
+# The whole checklist in docs/deploy.md against the live sites, from a machine that doesn't sleep. Start it by hand after
+# each deploy: gh workflow run deploy-check.yml. Needs no secrets.
+name: Deploy check
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: deploy-check }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps: # the same pinned versions as ci.yml
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: cognizant-ai-labs/agentic-web, ref: a5efcf59148eebb7f37a97874532f9f6d03637df, path: .spec, persist-credentials: false }
+      - run: scripts/deploy-check.sh .spec

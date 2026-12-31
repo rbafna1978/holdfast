@@ -25,7 +25,7 @@ test("live: a tab closed as the confirms go out still ends all or nothing", asyn
   assert.deepEqual(await v.truth(), ["booked", "booked", "booked"]); await v.close();
 });
 // Real time and real rows: the plan has to be 10 minutes old before a sweep may touch it. The GitHub job may get there first.
-test("real crash: Chrome is killed after 1 of 3 confirms, and the live sweep releases that booking", async () => {
+test("real crash: Chrome is killed mid-booking and never reopened, and the live sweep releases that booking", async () => {
   const dir = mkdtempSync(join(tmpdir(), "holdfast-")), ctx = await profile(dir), sweep = async () => (await fetch(`${JSON.parse(readFileSync("origins.json", "utf8")).live.site}/api/sweep`)).json();
   try {
     const v = await visit({ context: ctx }); await cutConfirms(v, 1); await v.say(ASK); await v.consent(); await v.confirm(); await tried(v, 1); kill(dir); await ctx.close().catch(() => {}); const from = Date.now();
